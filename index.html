@@ -9258,6 +9258,13 @@ body[data-r31] #glass-dock .nav-tab-btn img.view-logo,#glass-dock .nav-tab-btn i
 /* NOVO — R37: "+ Nova dívida" destacado e à direita */
 #r36-panel button[onclick^="D36.newDebt"]{margin-left:auto!important;background:#10b981!important;color:#fff!important;border-color:#10b981!important;font-weight:800!important;padding:8px 16px!important;box-shadow:0 4px 12px rgba(16,185,129,.4)}
 </style>
+<style id="period37-css">
+/* NOVO — period37: barra do período em "Visão do ano" (Voltar ao mês) sem desconfigurar */
+#period27{max-width:100%!important;box-sizing:border-box}
+#period27:has(#annual27[aria-pressed="true"]){flex-wrap:wrap!important;justify-content:center!important;row-gap:4px!important;border-radius:22px!important;width:100%}
+#period27 #annual27[aria-pressed="true"]{flex:1 1 100%!important;text-align:center!important;white-space:nowrap}
+#period27 select{min-width:0;max-width:100%}
+</style>
 <script id="r37">
 // NOVO — R37: ganhos alinhados, sincronização, ✏️, valor legacy coerente, limpeza de ganhos legacy e deslizar na horizontal.
 (()=>{'use strict';
@@ -9277,7 +9284,6 @@ function alinharGanhos37(){
 const _rs37=window.renderStandardTable;
 if(typeof _rs37==='function')window.renderStandardTable=function(){const r=_rs37.apply(this,arguments);alinharGanhos37();return r;};
 
-/* ---------- valor legacy em cêntimos: respeita legacyGains31 (mesma regra do G.legacy) ---------- */
 window.ganhosLegacy37=function(key,month){
   try{
     const o=appData.legacyGains31||{},k=String(selectedYear)+':'+Number(month)+':'+key;
@@ -9286,7 +9292,6 @@ window.ganhosLegacy37=function(key,month){
   }catch(e){return 0;}
 };
 
-/* ---------- sincronização ---------- */
 const VIS='contas_pwa_visual_v1';
 const KEYS=['contas_credit_ledger_v35','contas_debts_v36','contas_manual_credits_v1',VIS,'contas_ms_logo_frame_r28','contas_ms_effects30'];
 const _set=Storage.prototype.setItem;
@@ -9342,7 +9347,6 @@ if(typeof PWASync!=='undefined'&&PWASync&&typeof PWASync.loaded==='function'){
   PWASync.loaded=function(){const r=_ld.apply(this,arguments);setTimeout(restaurar37,0);return r;};
 }
 
-/* ---------- ✏️ em tudo o que seja editar ---------- */
 function marcarEditar37(){
   try{
     document.querySelectorAll('i[data-lucide="pencil"],svg.lucide-pencil,svg[data-lucide="pencil"]').forEach(n=>{
@@ -9362,7 +9366,6 @@ const obsEd=new MutationObserver(()=>{if(rafEd)return;rafEd=requestAnimationFram
 const iniEd=()=>{marcarEditar37();obsEd.observe(document.body,{childList:true,subtree:true});};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniEd):iniEd();
 
-/* ---------- limpar ganhos legacy (só ganhos; nada mais é tocado) ---------- */
 function limparLegacy37(incluirAdicionais){
   try{
     if(typeof appData==='undefined'||!appData||!appData.ganhos)throw Error('Dados ainda não carregados.');
@@ -9399,7 +9402,6 @@ function painelLegacy37(){
 }
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#settings-open'))setTimeout(painelLegacy37,0);});
 
-/* ---------- deslizar na horizontal: conteúdo = mês, menu flutuante = aba ---------- */
 const TROCAR37=false; // true: conteúdo = aba e menu = mês
 let g37=null;
 function bloqueado37(t){
