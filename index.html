@@ -9489,5 +9489,190 @@ function splash37(){
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',splash37):splash37();
 })();
 </script>
+
+<style id="edicao37-css">
+/* NOVO — edicao37 */
+#month-payer-box37{margin:10px 0;padding:10px;border:1px solid #94a3b866;border-radius:14px}
+#month-payer-box37 label{display:block;font-weight:650;margin-top:6px}
+#month-payer-box37 select,#month-payer-box37 input{width:100%;box-sizing:border-box;min-height:40px}
+</style>
+<script id="edicao37">
+// NOVO — edicao37: edição por contexto. ✏️ da cápsula = só o mês (quem paga: M, S, 50/50, percentagem ou valores);
+// ⚙️ Definições gerais = a despesa toda (Quem paga mantém os totais mensais); aviso ao criar despesa com nome repetido.
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const cents=n=>Math.round(Number(n||0)*100);
+function repartir37(total,mode,opt){
+  const c=cents(total);
+  if(mode==='M')return {M:c/100};
+  if(mode==='S')return {S:c/100};
+  if(mode==='BOTH'){const m=Math.floor(c/2);return {M:m/100,S:(c-m)/100};}
+  if(mode==='PCT'){const p=Math.min(100,Math.max(0,Number(opt.pct)||0));const m=Math.round(c*p/100);return {M:m/100,S:(c-m)/100};}
+  if(mode==='EUR')return {M:cents(opt.m)/100,S:cents(opt.s)/100};
+  return null;
+}
+function detetar37(p){
+  const k=Object.keys(p).filter(x=>Number(p[x])>0);
+  if(k.some(x=>x!=='M'&&x!=='S'))return null;
+  const m=Number(p.M||0),s=Number(p.S||0);
+  if(m>0&&s<=0)return 'M';
+  if(s>0&&m<=0)return 'S';
+  if(m<=0&&s<=0)return 'BOTH';
+  return Math.abs(m-s)<=0.011?'BOTH':'PCT';
+}
+function partilhar37(a,t){
+  const p=a.payer;
+  if(p==='BOTH')return repartir37(t,'BOTH');
+  if(p==='CUSTOM'){const m=cents(a.amountM),s=cents(a.amountS),sum=m+s;return sum>0?repartir37(t,'PCT',{pct:m*100/sum}):repartir37(t,'BOTH');}
+  return {[p]:cents(t)/100};
+}
+window.__edicao37test={repartir37,detetar37,partilhar37};
+
+let ultimo37='BOTH',pend37=null;
+function injetar37(){
+  if($('month-payer-box37'))return;
+  const tot=$('month-total10');if(!tot)return;
+  const box=document.createElement('div');box.id='month-payer-box37';
+  box.innerHTML='<label>Quem paga neste mês<select id="month-payer37"><option value="M">M paga tudo</option><option value="S">S paga tudo</option><option value="BOTH">Dividir 50/50</option><option value="PCT">Percentagem</option><option value="EUR">Valores (€)</option></select></label>'+
+   '<div id="month-pct-box37" hidden><label>% paga por M (S paga o resto)<input id="month-pct37" type="number" min="0" max="100" step="0.01"></label></div>'+
+   '<div id="month-eur-box37" hidden><label>M (€)<input id="month-m37" type="number" min="0" step="0.01"></label><label>S (€)<input id="month-s37" type="number" min="0" step="0.01"></label></div>'+
+   '<p style="font-size:12px;opacity:.75;margin:8px 0 0">Altera só este mês (ou os meses escolhidos em «Aplicar a»). A despesa em si não muda.</p>';
+  tot.closest('label').after(box);
+  $('month-payer37').onchange=()=>{
+    const novo=$('month-payer37').value,t=Number($('month-total10').value)||0;
+    if(novo==='EUR'){
+      const sh=repartir37(t,ultimo37==='EUR'?'BOTH':ultimo37,{pct:$('month-pct37').value})||{};
+      $('month-m37').value=Number(sh.M||0).toFixed(2);$('month-s37').value=Number(sh.S||0).toFixed(2);
+    }
+    ultimo37=novo;campos37();
+  };
+  ['month-m37','month-s37'].forEach(id=>$(id).addEventListener('input',()=>{
+    $('month-total10').value=((cents($('month-m37').value)+cents($('month-s37').value))/100).toFixed(2);
+  }));
+}
+function campos37(){
+  const mode=$('month-payer37').value;
+  $('month-pct-box37').hidden=mode!=='PCT';
+  $('month-eur-box37').hidden=mode!=='EUR';
+  $('month-total10').readOnly=mode==='EUR';
+}
+function preencher37(){
+  try{
+    injetar37();
+    if(typeof editMonth10==='undefined'||!editMonth10)return;
+    const ctx=editMonth10,a=appData.accounts.find(x=>String(x.id)===ctx.id),box=$('month-payer-box37');
+    if(!a||!box)return;
+    const p=parts11(a,ctx.year,ctx.month);let mode=detetar37(p);
+    box.hidden=mode===null||a.payer==='SEMPERFIF';
+    if(box.hidden)return;
+    const t=Object.values(p).reduce((n,x)=>n+Number(x||0),0);
+    if(t<=0)mode=({M:'M',S:'S'})[a.payer]||'BOTH';
+    $('month-pct37').value=t>0?(Number(p.M||0)*100/t).toFixed(2):'50.00';
+    $('month-m37').value=Number(p.M||0).toFixed(2);$('month-s37').value=Number(p.S||0).toFixed(2);
+    $('month-payer37').value=mode;ultimo37=mode;campos37();
+  }catch(e){console.error('edicao37 preencher',e);}
+}
+function aoGuardarMes37(e){
+  try{
+    const box=$('month-payer-box37');
+    if(!box||box.hidden||typeof editMonth10==='undefined'||!editMonth10)return;
+    const ctx=editMonth10,mode=$('month-payer37').value;
+    let total=Number($('month-total10').value),sh;
+    if(mode==='EUR'){
+      const m=Number($('month-m37').value||0),s=Number($('month-s37').value||0);
+      if(!(m>=0&&s>=0)){e.preventDefault();e.stopImmediatePropagation();alert('Introduz valores válidos para M e S.');return;}
+      total=(cents(m)+cents(s))/100;$('month-total10').value=total.toFixed(2);
+      sh=repartir37(total,'EUR',{m,s});
+    }else{
+      const pct=Number($('month-pct37').value);
+      if(mode==='PCT'&&!(pct>=0&&pct<=100)){e.preventDefault();e.stopImmediatePropagation();alert('A percentagem tem de estar entre 0 e 100.');return;}
+      if(!(total>=0))return;
+      sh=repartir37(total,mode,{pct});
+    }
+    $('month-m10').value=Number(sh.M||0).toFixed(2);$('month-s10').value=Number(sh.S||0).toFixed(2);
+    pend37={id:ctx.id,year:String(ctx.year),month:Number(ctx.month),scope:$('month-scope10').value,shares:sh};
+    setTimeout(aplicarMes37,0);
+  }catch(err){console.error('edicao37 guardar',err);}
+}
+function aplicarMes37(){
+  const p=pend37;pend37=null;
+  try{
+    if(!p||$('month-dialog10').open)return;
+    const a=appData.accounts.find(x=>String(x.id)===p.id);if(!a)return;
+    a.monthlyValues=a.monthlyValues||{};a.personStates=a.personStates||{};
+    const ultimoMes=p.scope==='rest'?11:p.month;
+    for(let m=p.month;m<=ultimoMes;m++){
+      if(!occurs11(a,p.year,m))continue;
+      const k=p.year+':'+m;
+      a.monthlyValues[k]={...(a.monthlyValues[k]||{}),shares:{...p.shares}};
+      const st=a.personStates[k]=a.personStates[k]||{};
+      Object.keys(p.shares).forEach(w=>{if(!st[w])st[w]='PENDING';});
+    }
+    saveDataToLocalStorage();renderApp();
+  }catch(err){console.error('edicao37 aplicar',err);}
+}
+
+let snap37=null,estavaOculto37=true;
+function aoAbrirEditar37(){
+  const mod=$('modal-edit-category');if(!mod)return;
+  const oculto=mod.classList.contains('hidden');
+  if(!oculto&&estavaOculto37){
+    const sel=$('edit-apply27');
+    if(sel){
+      sel.value=(selectedMonthIdx==='all')?'year':'one';
+      if(!$('edit-payer-note37')){
+        const p=document.createElement('p');p.id='edit-payer-note37';p.className='r27-note';
+        p.textContent='Alterar «Quem paga» aqui redefine a despesa toda: os valores mensais já definidos mantêm o total e passam para o novo pagador. Para mudar só um mês, usa o ✏️ da cápsula.';
+        sel.insertAdjacentElement('afterend',p);
+      }
+    }
+  }
+  estavaOculto37=oculto;
+}
+function antesEditar37(){
+  try{
+    const a=appData.accounts.find(x=>String(x.id)===String($('edit-cat-id').value));if(!a)return;
+    const o={};Object.keys(a.monthlyValues||{}).forEach(k=>{const v=a.monthlyValues[k];if(v&&v.shares)o[k]=JSON.stringify(v.shares);});
+    snap37={id:String(a.id),payer:a.payer,sh:o};setTimeout(depoisEditar37,0);
+  }catch(e){}
+}
+function depoisEditar37(){
+  const sn=snap37;snap37=null;
+  try{
+    if(!sn)return;
+    const a=appData.accounts.find(x=>String(x.id)===sn.id);
+    if(!a||a.payer===sn.payer)return;
+    let n=0;
+    Object.keys(sn.sh).forEach(k=>{
+      const v=a.monthlyValues&&a.monthlyValues[k];
+      if(!v||!v.shares||JSON.stringify(v.shares)!==sn.sh[k])return;
+      const t=Object.values(JSON.parse(sn.sh[k])).reduce((s,x)=>s+Number(x||0),0);
+      v.shares=partilhar37(a,t);n++;
+    });
+    if(n){saveDataToLocalStorage();renderApp();alert('Quem paga foi alterado na despesa toda. '+n+' valor(es) mensal(is) mantiveram o total e passaram para o novo pagador.');}
+  }catch(e){console.error('edicao37 depois',e);}
+}
+
+const norm37=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function antesCriar37(e){
+  try{
+    const nome=$('new-cat-name').value,n=norm37(nome);if(!n)return;
+    const dup=appData.accounts.filter(a=>norm37(a.name)===n&&!a.creditMovement30&&!a.debtMovement31);
+    if(!dup.length)return;
+    if(!confirm('Já existe «'+nome.trim()+'» ('+dup.length+'). Para mudar quem paga num mês, usa o ✏️ da cápsula; para mudar a despesa, usa o ⚙️. Criar mesmo assim uma despesa nova?')){e.preventDefault();e.stopImmediatePropagation();}
+  }catch(err){}
+}
+
+function instalar37(){
+  const mf=$('month-form10'),md=$('month-dialog10'),ef=$('form-edit-category'),nf=$('form-new-category'),em=$('modal-edit-category');
+  if(mf)mf.addEventListener('submit',aoGuardarMes37,true);
+  if(md)new MutationObserver(()=>{if(md.open)preencher37();}).observe(md,{attributes:true,attributeFilter:['open']});
+  if(ef)ef.addEventListener('submit',antesEditar37,true);
+  if(nf)nf.addEventListener('submit',antesCriar37,true);
+  if(em)new MutationObserver(aoAbrirEditar37).observe(em,{attributes:true,attributeFilter:['class']});
+}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',instalar37):instalar37();
+})();
+</script>
 </body>
 </html>
