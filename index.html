@@ -9037,5 +9037,142 @@ function ligar37(){
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ligar37):ligar37();
 })();
 </script>
+
+<style id="r38-css">
+/* NOVO — R38: revisão de início de ano (contas sem fim definido) */
+#r38-dlg{width:min(96vw,640px);max-width:640px;padding:0;border:1px solid #64748b;border-radius:22px;background:var(--surface,#fff);color:var(--ink,#0f172a)}
+#r38-dlg::backdrop{background:rgba(0,0,0,.55)}
+#r38-dlg form{padding:20px;max-height:86dvh;overflow:auto;margin:0}
+#r38-dlg h2{font-weight:800;font-size:18px;margin:0 0 6px}
+#r38-dlg .r38-sub{font-size:12px;line-height:1.5;opacity:.85;margin:0 0 10px}
+#r38-dlg .r38-grp{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;opacity:.7;margin:14px 0 4px}
+#r38-dlg .r38-row{border:1px solid #94a3b855;border-radius:14px;padding:10px;margin:6px 0}
+#r38-dlg .r38-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#r38-dlg .r38-name{font-weight:700;overflow-wrap:anywhere}
+#r38-dlg .r38-meta{font-size:11px;opacity:.75;margin-top:2px}
+#r38-dlg .r38-ctl{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#r38-dlg select,#r38-dlg input[type=month]{width:auto!important;margin:0!important;padding:6px 8px!important;display:inline-block!important}
+#r38-dlg button{border-radius:12px;padding:8px 14px;border:1px solid #94a3b8;font-weight:700;cursor:pointer}
+#r38-dlg .r38-act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#r38-dlg .r38-ok{background:#10b981;color:#06251c;border-color:#10b981}
+#r38-err{color:#e11d48;font-size:12px;margin:8px 0 0;min-height:1em}
+#r38-banner{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:70;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 14px;border-radius:16px;background:#4f46e5;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:13px;font-weight:600}
+#r38-banner button{border-radius:10px;padding:6px 12px;border:1px solid #fff8;background:transparent;color:#fff;font-weight:700}
+#r38-banner button.r38-go{background:#fff;color:#3730a3}
+</style>
+<script id="r38">
+// NOVO — R38: revisão de início de ano. Bloco isolado: lista as contas sem fim definido; o utilizador escolhe «Mantém» ou «Termina em…».
+// Só altera schedule.end (e converte contas legadas em recorrência mensal equivalente) e regista appData.revisao38[ano].
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>Number(n||0).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const lisboa=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return {ano:Number(p.year),mes:Number(p.month)-1,dia:p.year+'-'+p.month+'-'+p.day};};
+const FREQ={monthly:'Mensal',yearly:'Anual'};
+function semFim(a,ano){
+  if(!a||a.creditMovement30||a.debtMovement31||a.excludedYears27?.[String(ano)]===true)return false;
+  if(a.schedule)return a.schedule.kind!=='once'&&!a.schedule.end;
+  return Array.isArray(a.visibleYears)?a.visibleYears.map(String).includes(String(ano)):ano<=2027;
+}
+function inicioDe(a){
+  if(a.schedule&&a.schedule.start)return a.schedule.start;
+  const y=Number(a.startYear)||2026,m=a.startMonth==null?0:Number(a.startMonth);
+  return y+'-'+pad(m+1);
+}
+function fimSugerido(a,ano){
+  const ini=inicioDe(a),dez=(ano-1)+'-12';
+  return ini>dez?ini.slice(0,4)+'-12':dez;
+}
+let lista=[];
+function abrir(){
+  try{
+    if(typeof appData==='undefined'||!appData||!Array.isArray(appData.accounts))throw Error('Dados ainda não carregados.');
+    const {ano}=lisboa();
+    lista=appData.accounts.filter(a=>semFim(a,ano)).sort((x,y)=>String(x.group||'').localeCompare(String(y.group||''),'pt')||String(x.name).localeCompare(String(y.name),'pt'));
+    let D=$('r38-dlg');
+    if(!D){D=document.createElement('dialog');D.id='r38-dlg';document.body.append(D);}
+    const reg=appData.revisao38&&appData.revisao38[String(ano)];
+    let h='<form id="r38-f" class="settings-panel"><h2>🗓️ Revisão de início de ano — '+ano+'</h2>'+
+      '<p class="r38-sub">Contas sem fim definido. Escolhe o que <b>se mantém</b> e o que <b>termina</b> (o último mês conta; o histórico fica guardado). '+
+      'Para mudar o valor base usa ⚙️. '+(reg?'Revisão de '+ano+' já concluída em '+new Date(reg.at).toLocaleDateString('pt-PT')+'.':'')+'</p>';
+    let g=null;
+    lista.forEach((a,i)=>{
+      const gr=a.group||'Geral';
+      if(gr!==g){g=gr;h+='<div class="r38-grp">'+esc(gr)+'</div>';}
+      h+='<div class="r38-row" data-i="'+i+'"><div class="r38-top"><div><div class="r38-name">'+esc(a.name)+'</div>'+
+        '<div class="r38-meta">'+esc({M:'M',S:'S',BOTH:'M + S',CUSTOM:'M + S (valores)',SEMPERFIF:'Semperfif'}[a.payer]||a.payer)+' · valor base '+eur(a.amount)+' · dia '+(a.day||1)+' · '+(FREQ[a.schedule&&a.schedule.kind]||'Legado')+' · desde '+inicioDe(a)+'</div></div>'+
+        '<button type="button" data-g="'+i+'" aria-label="Editar valor base">⚙️</button></div>'+
+        '<div class="r38-ctl"><select data-s="'+i+'"><option value="m">Mantém</option><option value="t">Termina em…</option></select>'+
+        '<input type="month" data-e="'+i+'" value="'+fimSugerido(a,ano)+'" hidden></div></div>';
+    });
+    if(!lista.length)h+='<p class="r38-sub">Não há contas sem fim definido.</p>';
+    h+='<p id="r38-err" role="alert"></p><div class="r38-act"><button type="button" id="r38-cancel">Cancelar</button><button type="submit" class="r38-ok">Concluir revisão</button></div></form>';
+    D.innerHTML=h;
+    D.querySelectorAll('select[data-s]').forEach(s=>s.onchange=()=>{D.querySelector('input[data-e="'+s.dataset.s+'"]').hidden=s.value!=='t';});
+    D.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{const a=lista[Number(b.dataset.g)];D.close();if(typeof openEditModal==='function')openEditModal(a.id);});
+    $('r38-cancel').onclick=()=>D.close();
+    $('r38-f').onsubmit=e=>{e.preventDefault();aplicar(D,ano);};
+    D.showModal();
+  }catch(e){alert('Não foi possível abrir a revisão: '+e.message);}
+}
+function aplicar(D,ano){
+  const err=$('r38-err');err.textContent='';
+  try{
+    const mudar=[];
+    lista.forEach((a,i)=>{
+      if(D.querySelector('select[data-s="'+i+'"]').value!=='t')return;
+      const fim=D.querySelector('input[data-e="'+i+'"]').value,ini=inicioDe(a);
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(fim))throw Error('«'+a.name+'»: escolhe o último mês.');
+      if(fim<ini)throw Error('«'+a.name+'»: o fim ('+fim+') não pode ser antes do início ('+ini+').');
+      mudar.push([a,fim,ini]);
+    });
+    mudar.forEach(([a,fim,ini])=>{
+      const sc=a.schedule?{...a.schedule}:{kind:'monthly',start:ini};
+      sc.end=fim;if(!sc.reason)sc.reason='Fim definido na revisão de início de ano';
+      a.schedule=sc;
+    });
+    appData.revisao38=appData.revisao38||{};
+    appData.revisao38[String(ano)]={at:new Date().toISOString(),revistas:lista.length,terminadas:mudar.length};
+    saveDataToLocalStorage();renderApp();
+    const b=$('r38-banner');if(b)b.remove();
+    D.close();estado();
+    alert('Revisão concluída: '+mudar.length+' conta(s) a terminar, '+(lista.length-mudar.length)+' a manter.');
+  }catch(e){err.textContent=e.message;}
+}
+function estado(){
+  const p=$('r38-estado');if(!p)return;
+  const {ano}=lisboa(),r=appData&&appData.revisao38&&appData.revisao38[String(ano)];
+  p.textContent=r?'Revisão de '+ano+' concluída em '+new Date(r.at).toLocaleDateString('pt-PT')+' ('+r.terminadas+' a terminar, '+(r.revistas-r.terminadas)+' a manter).':'Revisão de '+ano+' ainda não feita.';
+}
+function painel(){
+  try{
+    const p=document.querySelector('#settings-modal .settings-panel');if(!p||$('r38-panel'))return;
+    const d=document.createElement('details');d.id='r38-panel';d.className='group26';
+    d.innerHTML='<summary>🗓️ Revisão de início de ano</summary><p>Lista as contas sem fim definido para escolheres o que se mantém e o que termina. O histórico não se perde.</p><p id="r38-estado" style="font-size:12px;opacity:.85"></p><div class="actions26"><button type="button" id="r38-open">🗓️ Abrir revisão</button></div>';
+    p.append(d);$('r38-open').onclick=abrir;estado();
+  }catch(e){console.error('R38 painel',e);}
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#settings-open'))setTimeout(painel,0);});
+function banner(){
+  try{
+    if(typeof appData==='undefined'||!appData||$('r38-banner'))return;
+    const {ano,mes,dia}=lisboa();
+    if(ano<2027||mes>1||(appData.revisao38&&appData.revisao38[String(ano)]))return;
+    if(localStorage.getItem('contas_rev38_adiar')===dia)return;
+    const b=document.createElement('div');b.id='r38-banner';b.setAttribute('role','status');
+    b.innerHTML='<span>🗓️ Início de '+ano+': revê as contas sem fim definido.</span><span><button type="button" class="r38-go">Rever agora</button> <button type="button" class="r38-later">Depois</button></span>';
+    document.body.append(b);
+    b.querySelector('.r38-go').onclick=()=>{b.remove();abrir();};
+    b.querySelector('.r38-later').onclick=()=>{try{localStorage.setItem('contas_rev38_adiar',dia);}catch(e){}b.remove();};
+  }catch(e){console.error('R38 banner',e);}
+}
+if(typeof PWASync!=='undefined'&&PWASync&&typeof PWASync.loaded==='function'){
+  const _ld=PWASync.loaded;
+  PWASync.loaded=function(){const r=_ld.apply(this,arguments);setTimeout(banner,2500);return r;};
+}
+window.__r38test={semFim,inicioDe,fimSugerido,abrir,banner};
+})();
+</script>
 </body>
 </html>
