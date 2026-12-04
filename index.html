@@ -8405,12 +8405,12 @@ const todayS=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISO
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 const ymd=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
 const dueOf=(y,m,day)=>ymd(y,m,Math.min(day,dim(y,m)));
-function baseOf(d){const c=(d.corrections||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts).pop();return c?{bal:c.balance,date:c.date}:{bal:d.balance0,date:d.refDate};}
+function baseOf(d){const c=(d.corrections||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts).pop();return c?{bal:c.balance,date:c.date,ts:c.ts}:{bal:d.balance0,date:d.refDate};}
 function firstDue(d){const p=d.refDate.split('-').map(Number);let Y=p[0],M=p[1]-1;if(dueOf(Y,M,d.dueDay)<=d.refDate){M++;if(M>11){M=0;Y++;}}return {Y,M};}
 function calc36(d,today){
   const b=baseOf(d);let paid=0,extra=0;
   Object.values(d.inst||{}).forEach(i=>{if(i.state==='PAID'&&i.paidDate&&i.paidDate>b.date)paid+=Number(i.amount)||0;});
-  (d.extras||[]).forEach(x=>{if(!x.void&&x.date>b.date)extra+=Number(x.amount)||0;});
+  (d.extras||[]).forEach(x=>{if(!x.void&&(x.date>b.date||(x.date===b.date&&b.ts&&x.ts>b.ts)))extra+=Number(x.amount)||0;}); // ALTERADO (R40): extra no mesmo dia, registado depois da correção, conta
   const saldo=Math.round((b.bal-paid-extra)*100)/100;
   const rem=saldo<=0?0:(d.monthly>0?Math.ceil(saldo/d.monthly-1e-9):null);
   let est=null;
@@ -8514,19 +8514,19 @@ const btn=(t,fn)=>'<button type="button" onclick="'+fn+'" style="padding:7px 12p
 const IC={PENDING:'❌',SEPARATED:'🟡',PAID:'✅'},LB={PENDING:'Pendente',SEPARATED:'Separado',PAID:'Pago'};
 const rowS='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(148,163,184,.25)';
 function paintDebts(){
-  // ALTERADO (R39): mesmo desenho do ecrã de Créditos (cartões, prestação do mês, histórico) + estados Pendente/Separado/Pago.
+  // ALTERADO (R39/R40): mesmo desenho do ecrã de Créditos (cartões, prestação do mês, histórico) + estados Pendente/Separado/Pago.
   const P=$('r36-panel');if(!P)return;P.style.padding='0 0 16px';
   const D=dget(),T=todayS();
   const items=D.items.filter(x=>D.filter==='ALL'||x.owner===D.filter);
   let s=find(D,D.sel);if(!s||!items.includes(s))s=items[0]||null;
   const falta=items.reduce((n,x)=>n+Math.max(calc36(x,T).saldo,0),0),mens=items.reduce((n,x)=>n+(Number(x.monthly)||0),0);
-  const fb=(k,t,cls)=>'<button type="button" onclick="D36.filter(\''+k+'\')" class="px-3 py-1 rounded-full text-xs font-bold '+(D.filter===k?cls:'bg-slate-800 text-slate-400')+'">'+t+'</button>';
-  let h='<div class="p-4 border-b border-slate-800 bg-slate-900/60"><h3 class="font-black text-lg text-amber-400 flex items-center gap-2">🧾 Dívidas manuais</h3>'+
+  const fb=(k,t,cls)=>'<button type="button" onclick="D36.filter(\''+k+'\')" class="px-3 py-1.5 rounded-full text-xs font-bold '+(D.filter===k?cls:'bg-slate-800 text-slate-400')+'">'+t+'</button>';
+  let h='<div class="p-4 border-b border-slate-800 bg-slate-900/60 flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-black text-lg text-amber-400 flex items-center gap-2">🧾 Dívidas manuais</h3>'+
     '<p class="text-xs text-slate-400">Em dívida: <strong class="text-slate-200">'+eur(falta)+'</strong> · Mensalidades: <strong class="text-slate-200">'+eur(mens)+'/mês</strong></p></div>'+
+    '<button type="button" onclick="D36.newDebt()" class="px-4 py-2 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-500 text-white cartoon-bounce">+ Nova dívida</button></div>'+
     '<div class="px-4 py-3 bg-slate-950/40 border-b border-slate-800/80 flex flex-col gap-2.5">'+
-    '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar"><span class="text-[11px] font-bold text-slate-400">Titular:</span>'+fb('ALL','Todos','bg-slate-200 text-slate-950')+fb('M','Miguel (🧔)','bg-blue-600 text-white')+fb('S','Sofia (👩)','bg-pink-600 text-white')+fb('BOTH','Ambos (M+S)','bg-purple-600 text-white')+'</div>'+
-    '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">'+items.map(x=>'<button type="button" onclick="D36.pick(\''+x.id+'\')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cartoon-bounce '+(s&&x.id===s.id?'bg-amber-400 text-slate-950 shadow-md font-black':'bg-slate-800/80 text-slate-300 hover:bg-slate-700')+'">'+esc(x.name)+' · '+OWN[x.owner]+'</button>').join('')+
-    '<button type="button" onclick="D36.newDebt()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-indigo-600 hover:bg-indigo-500 text-white">+ Nova dívida</button></div></div>';
+    '<div class="flex flex-wrap items-center gap-2"><span class="text-[11px] font-bold text-slate-400">Titular:</span>'+fb('ALL','Todos','bg-slate-200 text-slate-950')+fb('M','Miguel (🧔)','bg-blue-600 text-white')+fb('S','Sofia (👩)','bg-pink-600 text-white')+fb('BOTH','Ambos (M+S)','bg-purple-600 text-white')+'</div>'+
+    '<div class="flex flex-wrap items-center gap-2">'+items.map(x=>'<button type="button" onclick="D36.pick(\''+x.id+'\')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cartoon-bounce '+(s&&x.id===s.id?'bg-amber-400 text-slate-950 shadow-md font-black':'bg-slate-800/80 text-slate-300 hover:bg-slate-700')+'">'+esc(x.name)+' · '+OWN[x.owner]+'</button>').join('')+'</div></div>';
   if(!s){P.innerHTML=h+'<p class="p-4 text-sm opacity-70">Ainda não há dívidas'+(D.items.length?' para este titular':'')+'. Cria a primeira em “+ Nova dívida”.</p>';return;}
   const c=calc36(s,T),id=s.id;
   const card=(t,val,col,sub)=>'<div class="card-bg p-3.5 rounded-2xl border border-slate-700/60 shadow-lg"><div class="text-[11px] font-bold text-slate-400">'+t+'</div><div class="text-xl font-black '+col+' mt-1">'+val+'</div><div class="text-[10px] text-slate-400 mt-0.5">'+sub+'</div></div>';
@@ -8547,7 +8547,7 @@ function paintDebts(){
       '<div class="text-lg font-black text-slate-300 mt-1">Sem prestação neste mês</div><p class="text-xs opacity-75 mt-0.5">A primeira prestação é em '+fd(dueOf(ff.Y,ff.M,s.dueDay))+'.</p>')+
     '</div><div class="flex items-center gap-2 flex-wrap">'+(hasInst?sb('PENDING')+sb('SEPARATED')+sb('PAID'):'')+
     '<button type="button" onclick="D36.toggleHist()" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold">📜 Histórico</button></div></div>'+
-    '<div class="flex flex-wrap gap-2 mt-4">'+['✏️ Editar|editDebt','⚖️ Corrigir saldo|fix','➕ Pagamento extra|addExtra','🗑 Eliminar|delDebt'].map(x=>{const a=x.split('|');return '<button type="button" onclick="D36.'+a[1]+'(\''+id+'\')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold">'+a[0]+'</button>';}).join('')+'</div></div>';
+    '<div class="flex flex-wrap gap-2 mt-4">'+['⚖️ Corrigir saldo|fix','➕ Pagamento extra|addExtra','✏️ Editar|editDebt','🗑 Eliminar|delDebt'].map(x=>{const a=x.split('|');return '<button type="button" onclick="D36.'+a[1]+'(\''+id+'\')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold">'+a[0]+'</button>';}).join('')+'</div></div>';
   const badge=(k,state)=>{const cl={PENDING:'bg-rose-500/20 text-rose-400',SEPARATED:'bg-amber-400/20 text-amber-300',PAID:'bg-emerald-500/20 text-emerald-400'}[state];return '<button type="button" onclick="D36.cycle(\''+id+'\',\''+k+'\')" title="Mudar estado" class="px-2 py-0.5 rounded-full text-[10px] font-bold '+cl+'">'+LB[state].toUpperCase()+'</button>';};
   h+='<div id="r36-hist" class="'+(histOpen?'':'hidden ')+'overflow-x-auto p-4 bg-slate-900/20"><table class="w-full text-left text-xs border-collapse"><thead class="bg-slate-950/80 text-[11px] uppercase border-b border-slate-800"><tr><th class="p-2.5 text-slate-400">Mês</th><th class="p-2.5 text-slate-400 text-right">Prestação</th><th class="p-2.5 text-slate-400 text-center">Estado</th><th class="p-2.5"></th></tr></thead><tbody class="divide-y divide-slate-800/40">'+
     instMonths(s,T).reverse().map(k=>{const i=(s.inst||{})[k]||{state:'PENDING'},p=k.split('-').map(Number),a=i.amount!=null?i.amount:s.monthly;
@@ -9206,29 +9206,34 @@ window.__r38test={semFim,inicioDe,fimSugerido,abrir,banner};
 </script>
 
 <style id="r39-css">
-/* NOVO — R39: extrato partilhável + estados Pendente/Separado/Pago nos créditos */
-#r39-share{border-radius:999px;padding:9px 14px;font-weight:800;font-size:13px;border:1px solid #0ea5e9;background:#0ea5e9;color:#fff;cursor:pointer}
-#r28-toolbar #r39-share{grid-column:1/-1;justify-self:start}
-#r36-bar #r39-share{margin-left:auto}
-#r39-dlg{width:min(96vw,520px);padding:0;border:1px solid #64748b;border-radius:22px;background:var(--surface,#fff);color:var(--ink,#0f172a)}
-#r39-dlg::backdrop{background:rgba(0,0,0,.6)}
-#r39-dlg form{padding:18px;margin:0;max-height:90dvh;overflow:auto}
-#r39-dlg h2{font-size:18px;font-weight:800;margin:0 0 8px}
+/* NOVO — R39: extrato partilhável (botão no cabeçalho) + Créditos simples (mesmo desenho das Dívidas) */
+#r39-share{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0!important;border-radius:12px!important;background:var(--glass)!important;color:var(--ink)!important;border:1px solid #94a3b84d!important;font-size:18px;cursor:pointer}
+#r39-dlg,#r39-ask{width:min(96vw,520px);padding:0;border:1px solid #64748b;border-radius:22px;background:var(--surface,#fff);color:var(--ink,#0f172a)}
+#r39-dlg::backdrop,#r39-ask::backdrop{background:rgba(0,0,0,.6)}
+#r39-dlg form,#r39-ask form{padding:18px;margin:0;max-height:90dvh;overflow:auto}
+#r39-dlg h2,#r39-ask h2{font-size:18px;font-weight:800;margin:0 0 8px}
 #r39-dlg .r39-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:13px}
 #r39-dlg select{width:auto!important;margin:0!important;padding:6px 8px!important;display:inline-block!important}
 #r39-dlg img{width:100%;height:auto;border-radius:12px;border:1px solid #94a3b855;margin-top:8px;background:#fff}
-#r39-dlg .r39-act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
-#r39-dlg button{border-radius:12px;padding:9px 14px;border:1px solid #94a3b8;font-weight:800;cursor:pointer}
-#r39-dlg .r39-ok{background:#0ea5e9;border-color:#0ea5e9;color:#fff}
+#r39-dlg .r39-act,#r39-ask .r39-act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+#r39-dlg button,#r39-ask button{border-radius:12px;padding:9px 14px;border:1px solid #94a3b8;font-weight:800;cursor:pointer}
+#r39-dlg .r39-ok,#r39-ask .r39-ok{background:#0ea5e9;border-color:#0ea5e9;color:#fff}
+#r39-ask label{display:block;font-size:12px;margin-top:8px;opacity:.85}
+#r39-ask input{width:100%;padding:8px 10px;border-radius:12px;border:1px solid #94a3b880;background:transparent;color:inherit;font:inherit}
+#r39-err{color:#e11d48;font-size:12px;margin:8px 0 0;min-height:1em}
+#credit-container:not(.r39-adv) #r35-ledger,#credit-container:not(.r39-adv) .r39-adv-only{display:none}
 </style>
 <script id="r39">
-// NOVO — R39. (1) Extrato do mês como imagem partilhável, a refletir o ecrã no momento. (2) Estado Pendente/Separado/Pago nas prestações dos Créditos.
-// Não altera dados das contas. Só escreve o estado de uma prestação de crédito quando o utilizador o muda.
+// NOVO — R39. (1) Extrato do mês como imagem partilhável (botão no cabeçalho), com gastos, ganhos e saldo previsto.
+// (2) Créditos: mesmo desenho simples das Dívidas (Pendente/Separado/Pago, Corrigir saldo, Pagamento extra). Os dados e o registo antigo mantêm-se em «Avançado».
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const eur=n=>Number(n||0).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const fd=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
+const hoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const TXT={PENDING:'por pagar',SEPARATED:'separado',PAID:'pago'},COR={PENDING:'#e11d48',SEPARATED:'#d97706',PAID:'#059669'};
 const ACENTO={geral:'#10b981',m:'#3b82f6',s:'#ec4899',semperfif:'#8b5cf6',creditos:'#f59e0b',casa:'#f97316',carro:'#06b6d4',credito_ab:'#6366f1'};
 const NOME={geral:'Contas Geral',m:'Contas M',s:'Contas S',semperfif:'Contas Semperfif'};
@@ -9236,8 +9241,9 @@ const CRED=new Set(['creditos','casa','carro','credito_ab']);
 const som=s=>{try{playSoundForStatus(s);}catch(e){}};
 const estadoOk=x=>x==='PAID'?'PAID':x==='SEPARATED'?'SEPARATED':'PENDING';
 const mesPadrao=()=>(selectedMonthIdx==='all'||selectedMonthIdx==null)?new Date().getMonth():Number(selectedMonthIdx);
+const MAPA=()=>({casa:CREDIT_CASA_DATA,carro:CREDIT_CARRO_DATA,credito_ab:CREDIT_AB_DATA});
 
-/* ===== linhas do extrato ===== */
+/* ===== linhas e totais do extrato ===== */
 function linhasContas(tab,m){
   const y=Number(selectedYear),who=(tab==='m'||tab==='s')?tab.toUpperCase():null;
   const accs=(appData.accounts||[]).filter(a=>{
@@ -9247,17 +9253,25 @@ function linhasContas(tab,m){
   }).filter(a=>occurs11(a,y,m));
   const ordem=[...new Set(['Contas Fixas','Cartões e Créditos','Prestações','Seguros','Casa','Loja',...accs.map(a=>a.group)])];
   const out=[];
-  ordem.forEach(g=>accs.filter(a=>a.group===g).forEach(a=>out.push({nome:a.name,valor:who?Number(parts10(a,m)[who]||0):Number(total10(a,m)||0),estado:estadoOk(individualStatus(a,m,tab))})));
+  ordem.forEach(g=>accs.filter(a=>a.group===g).forEach(a=>{const pr=parts10(a,m);out.push({nome:a.name,valor:who?Number(pr[who]||0):Number(total10(a,m)||0),cents:Object.entries(pr).reduce((n,[p,v])=>n+((!who||p===who)?Math.round(Number(v||0)*100):0),0),estado:estadoOk(individualStatus(a,m,tab))});}));
   return out;
+}
+// Mesmo cálculo do «Saldo previsto» da app (Loja fora da Vista Geral; respeita valores editados e ganhos «+ Adicionar»).
+function ganhosMes(tab,m){
+  try{
+    let c=window.customGainsCents36?customGainsCents36(m,false):0;
+    if(Number(selectedYear)<=2027){
+      (tab==='geral'?['m','s']:[tab]).forEach(k=>{c+=window.ganhosLegacy37?ganhosLegacy37(k,m):Math.round(Number(appData.ganhos[k]?.[m]||0)*100);});
+    }
+    return c/100;
+  }catch(e){return 0;}
 }
 function yyDue(Y,M,day){const dim=new Date(Y,M+1,0).getDate();return Y+'-'+pad(M+1)+'-'+pad(Math.min(Number(day)||1,dim));}
 function linhasCreditos(m){
   const key=Number(selectedYear)+'-'+pad(m+1),out=[];
   [['🚘 Crédito Carro',CREDIT_CARRO_DATA,true],['🏠 Crédito Casa',CREDIT_CASA_DATA,false],['💳 Crédito AB',CREDIT_AB_DATA,false]].forEach(([nome,list,carro])=>{
     const it=(list||[]).find(i=>i.date&&i.date.startsWith(key)&&i.status!=='BEGINNING');if(!it)return;
-    let v=Number(it.installment)||0;
-    if(!v&&carro&&it.status==='PENDING'){const prev=[...list].reverse().find(i=>i.date<it.date&&i.status==='PAID'&&i.installment>0);v=Math.min(prev?prev.installment:0,Number(it.balance)||0);}
-    out.push({nome,valor:v,estado:estadoOk(it.status)});
+    out.push({nome,valor:instMes(list,it,carro),estado:estadoOk(it.status)});
   });
   try{
     const D=JSON.parse(localStorage.getItem('contas_debts_v36')||'null');
@@ -9272,15 +9286,22 @@ function linhasCreditos(m){
   }catch(e){}
   return out;
 }
+function instMes(list,it,carro){
+  let v=Number(it.installment)||0;
+  if(!v&&carro&&it.status==='PENDING'){const prev=[...list].reverse().find(i=>i.date<it.date&&i.status==='PAID'&&i.installment>0);v=Math.min(prev?prev.installment:0,Number(it.balance)||0);}
+  return v;
+}
 
 /* ===== imagem ===== */
-function desenhar(tit,sub,linhas,totais,acento){
-  const S=2,W=720,P=32,RH=46,HEAD=124,FOOT=totais?170:20;
+function desenhar(tit,sub,linhas,opt){
+  const S=2,W=720,P=32,RH=46,HEAD=124;
+  const resumo=opt.resumo||[],porEstado=!!opt.porEstado;
+  const FOOT=24+(porEstado?34*3+20:0)+(resumo.length?resumo.length*38+30:0);
   const H=HEAD+Math.max(1,linhas.length)*RH+FOOT;
   const c=document.createElement('canvas');c.width=W*S;c.height=H*S;
   const g=c.getContext('2d');g.scale(S,S);
   const F='system-ui,"Segoe UI","Noto Sans","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);g.fillStyle=acento;g.fillRect(0,0,W,12);
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);g.fillStyle=opt.acento;g.fillRect(0,0,W,12);
   g.textBaseline='alphabetic';g.fillStyle='#0f172a';g.font='800 36px '+F;g.fillText(tit,P,P+44);
   g.fillStyle='#64748b';g.font='500 18px '+F;g.fillText(sub,P,P+74);
   let y=HEAD;
@@ -9296,29 +9317,39 @@ function desenhar(tit,sub,linhas,totais,acento){
     if(n!==String(l.nome))n=n.trimEnd()+'…';
     g.fillText(n,P,y+30);y+=RH;
   });
-  if(totais){
+  const linha=(nome,valor,cor,peso)=>{g.font=(peso||'600')+' 20px '+F;g.fillStyle=cor;g.fillText(nome,P,y);const w=g.measureText(valor).width;g.fillText(valor,W-P-w,y);y+=34;};
+  if(porEstado){
+    y+=12;g.fillStyle='#cbd5e1';g.fillRect(P,y,W-2*P,2);y+=32;
     const t={PENDING:0,SEPARATED:0,PAID:0};linhas.forEach(l=>{t[l.estado]+=l.valor;});
-    y+=14;g.fillStyle='#cbd5e1';g.fillRect(P,y,W-2*P,2);y+=34;
-    [['PENDING','Por pagar'],['SEPARATED','Separado'],['PAID','Pago']].forEach(([k,n])=>{
-      g.font='600 20px '+F;g.fillStyle=COR[k];g.fillText(n,P,y);
-      g.font='800 20px '+F;const v=eur(t[k]),w=g.measureText(v).width;g.fillText(v,W-P-w,y);y+=34;});
+    [['PENDING','Por pagar'],['SEPARATED','Separado'],['PAID','Pago']].forEach(([k,n])=>linha(n,eur(t[k]),COR[k],'700'));
+  }
+  if(resumo.length){
+    y+=porEstado?4:12;g.fillStyle='#94a3b8';g.fillRect(P,y,W-2*P,2);y+=36;
+    resumo.forEach(r=>{linha(r.nome,r.valor,r.cor||'#0f172a','800');});
+    if(opt.nota){g.font='500 14px '+F;g.fillStyle='#94a3b8';g.fillText(opt.nota,P,y-8);}
   }
   return c;
 }
 const blobDe=c=>new Promise(r=>c.toBlob(r,'image/png'));
 
-/* ===== diálogo ===== */
+/* ===== diálogo do extrato ===== */
 let estado={m:0};
-function contexto(){
-  const tab=currentTab,cred=CRED.has(tab);
-  return {tab,cred,titulo:cred?'Créditos & Dívidas':(NOME[tab]||'Contas'),acento:ACENTO[tab]||'#10b981'};
-}
+function contexto(){const tab=currentTab,cred=CRED.has(tab);return {tab,cred,titulo:cred?'Créditos & Dívidas':(NOME[tab]||'Contas'),acento:ACENTO[tab]||'#10b981'};}
 function montar(){
-  const x=contexto(),m=estado.m,tot=$('r39-tot')?$('r39-tot').checked:false;
+  const x=contexto(),m=estado.m,porEstado=$('r39-tot')?$('r39-tot').checked:false;
   const linhas=x.cred?linhasCreditos(m):linhasContas(x.tab,m);
+  const gastos=x.cred?linhas.reduce((n,l)=>n+l.valor,0):linhas.reduce((n,l)=>n+(l.cents!=null?l.cents:Math.round(l.valor*100)),0)/100;
+  let resumo,nota='';
+  if(x.cred)resumo=[{nome:'Total das prestações do mês',valor:eur(gastos)}];
+  else{
+    const ganhos=ganhosMes(x.tab,m),saldo=ganhos-gastos;
+    resumo=[{nome:'Gastos do mês',valor:eur(gastos),cor:'#e11d48'},{nome:'Ganhos do mês',valor:eur(ganhos),cor:'#059669'},{nome:'Saldo previsto',valor:(saldo>0?'+ ':saldo<0?'− ':'')+eur(Math.abs(saldo)),cor:saldo<0?'#e11d48':'#0f172a'}];
+    nota='Saldo previsto = previsão do orçamento, não saldo bancário.';
+  }
   const agora=new Date().toLocaleString('pt-PT',{timeZone:'Europe/Lisbon',dateStyle:'short',timeStyle:'short'});
-  const c=desenhar(x.titulo,MES[m]+' '+selectedYear+' · extrato de '+agora,linhas,tot,x.acento);
+  const c=desenhar(x.titulo,MES[m]+' '+selectedYear+' · extrato de '+agora,linhas,{acento:x.acento,porEstado,resumo,nota});
   estado.canvas=c;estado.nome='extrato-'+x.titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+selectedYear+'-'+pad(m+1)+'.png';
+  estado.resumo=resumo;
   const img=$('r39-img');if(img)img.src=c.toDataURL('image/png');
 }
 function abrir(){
@@ -9327,9 +9358,9 @@ function abrir(){
     estado.m=mesPadrao();
     let D=$('r39-dlg');if(!D){D=document.createElement('dialog');D.id='r39-dlg';document.body.append(D);}
     const x=contexto();
-    D.innerHTML='<form method="dialog" class="settings-panel"><h2>📤 Extrato — '+x.titulo+'</h2>'+
+    D.innerHTML='<form method="dialog" class="settings-panel"><h2>📤 Extrato — '+esc(x.titulo)+'</h2>'+
       '<div class="r39-row"><label for="r39-mes">Mês</label><select id="r39-mes">'+MES.map((n,i)=>'<option value="'+i+'"'+(i===estado.m?' selected':'')+'>'+n+' '+selectedYear+'</option>').join('')+'</select>'+
-      '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="r39-tot"> Mostrar totais</label></div>'+
+      '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="r39-tot"> Mostrar totais por estado</label></div>'+
       '<img id="r39-img" alt="Pré-visualização do extrato">'+
       '<div class="r39-act"><button type="button" id="r39-fechar">Fechar</button><button type="button" id="r39-guardar">Guardar imagem</button><button type="button" id="r39-partilhar" class="r39-ok">Partilhar</button></div></form>';
     $('r39-mes').onchange=e=>{estado.m=Number(e.target.value);montar();};
@@ -9340,82 +9371,239 @@ function abrir(){
     montar();D.showModal();
   }catch(e){alert('Não foi possível criar o extrato: '+e.message);}
 }
-function guardar(blob,nome){
-  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-}
+function guardar(blob,nome){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
 async function partilhar(){
   try{
     const blob=await blobDe(estado.canvas),file=new File([blob],estado.nome,{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:'Extrato'});return;}catch(e){if(e&&e.name==='AbortError')return;}
-    }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Extrato'});return;}catch(e){if(e&&e.name==='AbortError')return;}}
     guardar(blob,estado.nome);alert('Este dispositivo não permite partilhar diretamente. A imagem foi guardada.');
   }catch(e){alert('Não foi possível partilhar: '+e.message);}
 }
-function botao(){
+function botaoCabecalho(){
   try{
-    if($('r39-share')&&$('r39-share').isConnected)return;
-    const b=document.createElement('button');b.type='button';b.id='r39-share';b.textContent='📤 Extrato';b.onclick=abrir;
-    const host=CRED.has(currentTab)?$('r36-bar'):$('r28-toolbar');
-    if(host)host.append(b);
+    const ref=$('settings-open');if(!ref)return;
+    let b=$('r39-share');
+    if(!b){b=document.createElement('button');b.type='button';b.id='r39-share';b.textContent='📤';b.title='Extrato do mês';b.setAttribute('aria-label','Extrato do mês');b.onclick=abrir;}
+    if(b.nextElementSibling!==ref)ref.insertAdjacentElement('beforebegin',b);
   }catch(e){console.error('R39 botão',e);}
 }
-function recolocar(){
-  const b=$('r39-share'),host=CRED.has(currentTab)?$('r36-bar'):$('r28-toolbar');
-  if(b&&host&&b.parentElement!==host){b.remove();}
-  botao();
-}
 
-/* ===== estados nos créditos ===== */
-const MAPA=()=>({casa:CREDIT_CASA_DATA,carro:CREDIT_CARRO_DATA,credito_ab:CREDIT_AB_DATA});
-const CK='contas_credits_v34';
-function persistir(id,item){
-  try{const o=JSON.parse(localStorage.getItem(CK)||'{}');o[id+'|'+item.date]=[item.status,item.balance];localStorage.setItem(CK,JSON.stringify(o));}catch(e){}
-  try{saveDataToLocalStorage();}catch(e){console.error('R39 guardar',e);}
+/* ===== diálogo simples (como nas Dívidas) ===== */
+function pedir(titulo,corpo,validar){
+  let D=$('r39-ask');if(!D){D=document.createElement('dialog');D.id='r39-ask';document.body.append(D);}
+  D.innerHTML='<form class="settings-panel"><h2>'+esc(titulo)+'</h2>'+corpo+'<p id="r39-err" role="alert"></p><div class="r39-act"><button type="button" id="r39-cancel">Cancelar</button><button type="submit" class="r39-ok">Guardar</button></div></form>';
+  $('r39-cancel').onclick=()=>D.close();
+  D.querySelector('form').onsubmit=e=>{e.preventDefault();const er=validar();if(er){$('r39-err').textContent=er;return;}D.close();};
+  D.showModal();
+}
+const campo=(id,l,tipo,val,extra)=>'<label for="'+id+'">'+l+'</label><input id="'+id+'" type="'+tipo+'" value="'+esc(val)+'" '+(extra||'')+'>';
+const numero=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?NaN:Math.round(n*100)/100;};
+
+/* ===== Créditos simples ===== */
+const LK='contas_credit_ledger_v35',CK='contas_credits_v34';
+const lget=()=>{try{return JSON.parse(localStorage.getItem(LK)||'{}');}catch(e){return {};}};
+function ledger(id){const D=lget();D[id]=D[id]||{start:null,mov:[],show:false};D[id].mov=D[id].mov||[];D[id].corr=D[id].corr||[];return {D,E:D[id]};}
+function gravarLedger(D){try{localStorage.setItem(LK,JSON.stringify(D));}catch(e){alert('Não foi possível guardar neste dispositivo.');}}
+function dadosCredito(id){
+  const list=MAPA()[id]||[],rows=list.filter(r=>r.status!=='BEGINNING');
+  const total=Number(list.find(x=>x.status==='BEGINNING')?.balance||list[0]?.balance||0);
+  const pagas=list.filter(r=>r.status==='PAID'),ult=pagas[pagas.length-1],Bnow=ult?Number(ult.balance):total;
+  const {E}=ledger(id);
+  const corr=[...E.corr].sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts).pop();
+  let base=Bnow,desde='0000-00-00';
+  if(corr){const lp=[...pagas].reverse().find(r=>r.date<=corr.date),Bat=lp?Number(lp.balance):total;base=corr.balance-(Bat-Bnow);desde=corr.date;}
+  const extras=E.mov.filter(m=>m.kind==='EXTRA'&&!m.void&&(m.date>desde||(corr&&m.date===desde&&m.ts>corr.ts))).reduce((n,m)=>n+Number(m.amount||0),0);
+  const saldo=Math.max(0,Math.round((base-extras)*100)/100);
+  const pend=rows.filter(r=>r.status!=='PAID').length;
+  return {list,rows,total,Bnow,saldo,corr,extras,E,pend,fim:rows.length?rows[rows.length-1].date:null};
 }
 function definir(id,prefixo,st){
   const list=MAPA()[id],item=list&&list.find(i=>i.date&&i.date.startsWith(prefixo)&&i.status!=='BEGINNING');if(!item)return;
-  item.status=st;persistir(id,item);som(st);
-  try{renderUnifiedCreditsScreen();}catch(e){}
+  item.status=st;
+  try{const o=JSON.parse(localStorage.getItem(CK)||'{}');o[id+'|'+item.date]=[item.status,item.balance];localStorage.setItem(CK,JSON.stringify(o));}catch(e){}
+  try{saveDataToLocalStorage();}catch(e){console.error('R39 guardar',e);}
+  som(st);try{renderUnifiedCreditsScreen();}catch(e){}
 }
 function seguinte(id,prefixo){
   const list=MAPA()[id],item=list&&list.find(i=>i.date&&i.date.startsWith(prefixo)&&i.status!=='BEGINNING');if(!item)return;
   definir(id,prefixo,{PENDING:'SEPARATED',SEPARATED:'PAID',PAID:'PENDING'}[estadoOk(item.status)]);
 }
+function corrigirSaldo(id){
+  const d=dadosCredito(id);
+  pedir('Corrigir saldo — '+nomeCredito(id),campo('c-bal','Novo saldo em dívida confirmado (€)','number','','step="0.01" min="0"')+campo('c-date','Data da confirmação','date',hoje())+campo('c-note','Nota (opcional)','text','','maxlength="80"')+
+    '<p style="font-size:12px;opacity:.75">Saldo calculado agora: '+eur(d.saldo)+'. O novo saldo passa a ser a base; o anterior fica no histórico.</p>',()=>{
+    const bal=numero($('c-bal').value),date=$('c-date').value;
+    if(!(bal>=0))return 'Indica um saldo válido.';if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return 'Indica a data.';
+    const {D,E}=ledger(id);E.corr.push({id:Date.now().toString(36),date,balance:bal,prev:d.saldo,note:$('c-note').value.trim().slice(0,80),ts:Date.now()});
+    gravarLedger(D);try{renderUnifiedCreditsScreen();}catch(e){}return '';});
+}
+function pagamentoExtra(id){
+  const d=dadosCredito(id);
+  pedir('Pagamento extra — '+nomeCredito(id),campo('x-amt','Valor pago (€)','number','','step="0.01" min="0"')+campo('x-date','Data','date',hoje())+campo('x-note','Nota (opcional)','text','','maxlength="80"')+
+    '<p style="font-size:12px;opacity:.75">Abate ao saldo o valor indicado. Não cria despesa na Vista Geral, M ou S.</p>',()=>{
+    const v=numero($('x-amt').value),date=$('x-date').value;
+    if(!(v>0))return 'Indica um valor superior a 0.';if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return 'Indica a data.';
+    if(v>d.saldo+.005&&!confirm('O valor é superior ao saldo em falta ('+eur(d.saldo)+'). Registar mesmo assim?'))return 'Registo cancelado.';
+    const {D,E}=ledger(id);E.mov.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:'EXTRA',amount:v,date,note:$('x-note').value.trim().slice(0,80),ts:Date.now()});
+    gravarLedger(D);try{renderUnifiedCreditsScreen();}catch(e){}return '';});
+}
+function anularExtra(id,mid){
+  const {D,E}=ledger(id),m=E.mov.find(x=>x.id===mid);if(!m)return;
+  if(!m.void&&!confirm('Anular este pagamento extra? Pode reativá-lo depois.'))return;
+  m.void=!m.void;gravarLedger(D);try{renderUnifiedCreditsScreen();}catch(e){}
+}
+const nomeCredito=id=>({carro:'Crédito Carro',casa:'Crédito Casa',credito_ab:'Crédito AB'}[id]||id);
+function alternarAvancado(){const c=$('credit-container');if(c)c.classList.toggle('r39-adv');}
 function melhorarCreditos(){
   try{
-    const c=$('credit-container');if(!c)return;
-    const old=c.querySelector('button[onclick^="toggleCreditPaidStatus("]');
-    if(old){
-      const m=/toggleCreditPaidStatus\('([^']+)',\s*'([^']+)'\)/.exec(old.getAttribute('onclick')||'');
-      const list=m&&MAPA()[m[1]],item=list&&list.find(i=>i.date&&i.date.startsWith(m[2])&&i.status!=='BEGINNING');
-      if(item){
-        const cur=estadoOk(item.status),ON={PENDING:'bg-rose-500 text-white',SEPARATED:'bg-amber-400 text-slate-950',PAID:'bg-emerald-500 text-slate-950'};
-        const box=document.createElement('div');box.className='flex items-center gap-2 flex-wrap';box.id='r39-estados';
-        box.innerHTML=[['PENDING','❌ Pendente'],['SEPARATED','🟡 Separado'],['PAID','✅ Pago']].map(([k,t])=>'<button type="button" data-st="'+k+'" class="px-3 py-2.5 rounded-xl text-xs font-black cartoon-bounce '+(cur===k?ON[k]:'bg-slate-800 text-slate-300 hover:bg-slate-700')+'">'+t+'</button>').join('');
-        box.querySelectorAll('button').forEach(b=>b.onclick=()=>definir(m[1],m[2],b.dataset.st));
-        old.replaceWith(box);
-        const sep=list.filter(i=>i.status==='SEPARATED').length;
-        if(sep){const el=[...c.querySelectorAll('.text-blue-400')].find(e=>/^\d+\s*Meses/.test(e.textContent.trim()));if(el)el.textContent=el.textContent.replace(/^\s*(\d+)/,(_,n)=>String(Number(n)+sep));}
-        const rows=c.querySelectorAll('#credit-history-table-wrapper tbody tr');
-        if(rows.length===list.length)rows.forEach((tr,i)=>{
-          const it=list[i];if(!it||it.status==='BEGINNING')return;
-          const sp=tr.querySelector('span');if(!sp)return;
-          const st=estadoOk(it.status);
-          sp.className='px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer '+({PENDING:'bg-rose-500/20 text-rose-400',SEPARATED:'bg-amber-400/20 text-amber-300',PAID:'bg-emerald-500/20 text-emerald-400'})[st];
-          sp.textContent=TXT[st].toUpperCase();sp.title='Mudar estado';
-          sp.onclick=()=>seguinte(m[1],it.date.slice(0,7));
-        });
-      }
-    }
+    const c=$('credit-container');if(!c||$('r36-panel'))return;
+    const id=(typeof activeCreditSubTab!=='undefined')?activeCreditSubTab:null;if(!id||!MAPA()[id])return;
+    c.querySelector('#r39-credito')?.remove();
+    const d=dadosCredito(id);
+    const velhoCartoes=[...c.children].find(e=>String(e.className).includes('md:grid-cols-4'));
+    const velhoMes=[...c.children].find(e=>String(e.className).includes('border-y')&&e.querySelector('button[onclick^="toggleCreditPaidStatus("]'));
+    const hist=$('credit-history-table-wrapper');if(!hist||!velhoCartoes||!velhoMes)return;
+    const y=Number(selectedYear),key=y+'-'+pad(mesPadrao()+1),item=d.rows.find(r=>r.date&&r.date.startsWith(key));
+    const cur=item?estadoOk(item.status):null,inst=item?instMes(d.list,item,id==='carro'):0;
+    const ultInst=[...d.rows].reverse().find(r=>r.status==='PAID'&&Number(r.installment)>0);
+    const mens=inst||(ultInst?Number(ultInst.installment):0);
+    const card=(t,val,col,sub)=>'<div class="card-bg p-3.5 rounded-2xl border border-slate-700/60 shadow-lg"><div class="text-[11px] font-bold text-slate-400">'+t+'</div><div class="text-xl font-black '+col+' mt-1">'+val+'</div><div class="text-[10px] text-slate-400 mt-0.5">'+sub+'</div></div>';
+    const ON={PENDING:'bg-rose-500 text-white',SEPARATED:'bg-amber-400 text-slate-950',PAID:'bg-emerald-500 text-slate-950'};
+    const sb=(k,t)=>'<button type="button" data-st="'+k+'" class="px-3 py-2.5 rounded-xl text-xs font-black cartoon-bounce '+(cur===k?ON[k]:'bg-slate-800 text-slate-300 hover:bg-slate-700')+'">'+t+'</button>';
+    const btn=(t,a)=>'<button type="button" data-a="'+a+'" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold">'+t+'</button>';
+    const extras=d.E.mov.filter(m=>m.kind==='EXTRA').sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+    const corrs=[...d.E.corr].sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+    const linhaS='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(148,163,184,.25)';
+    const html='<div id="r39-credito">'+
+      '<div class="p-4 grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-900/30">'+
+        card('Saldo em falta',eur(d.saldo),d.saldo<=0?'text-emerald-400':'text-rose-400','Contrato: '+eur(d.total)+' · liquidado '+eur(Math.max(0,d.total-d.saldo)))+
+        card('Meses restantes',d.saldo<=0?'0 Meses':d.pend+' Meses','text-blue-400','Plano do contrato')+
+        card('Conclusão estimada',d.saldo<=0?'✅ Concluída':fd(d.fim),'text-emerald-400','Último mês do plano')+
+        card('Mensalidade',eur(mens),'text-amber-300','Prestação do contrato')+'</div>'+
+      '<div class="p-5 border-y border-slate-800 bg-slate-950/40"><div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4"><div>'+
+        '<span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Prestação do mês selecionado ('+key+')</span>'+
+        (item?'<div class="text-3xl font-black text-amber-300 mt-1">'+eur(inst)+'</div><p class="text-xs opacity-75 mt-0.5">Saldo do plano após esta prestação: <strong class="text-slate-100">'+eur(item.balance)+'</strong></p>':'<div class="text-lg font-black text-slate-300 mt-1">Sem prestação neste mês</div>')+
+        '</div><div class="flex items-center gap-2 flex-wrap" id="r39-estados">'+(item?sb('PENDING','❌ Pendente')+sb('SEPARATED','🟡 Separado')+sb('PAID','✅ Pago'):'')+btn('📜 Histórico','hist')+'</div></div>'+
+        '<div class="flex flex-wrap gap-2 mt-4">'+btn('⚖️ Corrigir saldo','fix')+btn('➕ Pagamento extra','extra')+btn('⚙️ Avançado','adv')+
+        '<button type="button" data-a="velho" class="r39-adv-only px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold">⚖️ Acertar saldo / extra (modo antigo)</button></div></div>'+
+      '<div class="px-4 pt-4 pb-2"><h4 class="font-extrabold text-sm text-slate-300">Pagamentos extra</h4>'+
+        (extras.map(x=>'<div style="'+linhaS+(x.void?';opacity:.5;text-decoration:line-through':'')+'"><div><b>'+fd(x.date)+'</b>'+(x.note?'<div style="font-size:11px;opacity:.7">'+esc(x.note)+'</div>':'')+'</div><div style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;opacity:.7">abate</span><b>'+eur(x.amount)+'</b><button type="button" data-x="'+esc(x.id)+'" class="px-3 py-1 bg-slate-800 text-slate-300 rounded-lg text-xs font-bold">'+(x.void?'Reativar':'Anular')+'</button></div></div>').join('')||'<p class="text-xs opacity-70">Sem pagamentos extra.</p>')+
+        '<p class="text-[11px] opacity-70 mt-3">Extras ativos desde a última correção: '+eur(d.extras)+'</p>'+
+        '<details style="margin-top:12px"><summary style="font-weight:800;cursor:pointer">Correções de saldo ('+corrs.length+')</summary>'+(corrs.map(x=>'<div style="'+linhaS+';font-size:12px"><span>'+fd(x.date)+' · '+eur(x.prev)+' → '+eur(x.balance)+(x.note?' · '+esc(x.note):'')+'</span></div>').join('')||'<p class="text-xs opacity-70">Sem correções.</p>')+'</details></div></div>';
+    hist.insertAdjacentHTML('beforebegin',html);
+    velhoCartoes.remove();velhoMes.remove();
+    const R=c.querySelector('#r39-credito');
+    R.querySelectorAll('#r39-estados [data-st]').forEach(b=>b.onclick=()=>definir(id,key,b.dataset.st));
+    R.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='hist')toggleCreditTableWrapper();else if(a==='fix')corrigirSaldo(id);else if(a==='extra')pagamentoExtra(id);else if(a==='adv')alternarAvancado();else if(a==='velho')openCreditAdjustModal(id);});
+    R.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>anularExtra(id,b.dataset.x));
+    const rows=c.querySelectorAll('#credit-history-table-wrapper tbody tr');
+    if(rows.length===d.list.length)rows.forEach((tr,i)=>{
+      const it=d.list[i];if(!it||it.status==='BEGINNING')return;
+      const sp=tr.querySelector('span');if(!sp)return;const st=estadoOk(it.status);
+      sp.className='px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer '+({PENDING:'bg-rose-500/20 text-rose-400',SEPARATED:'bg-amber-400/20 text-amber-300',PAID:'bg-emerald-500/20 text-emerald-400'})[st];
+      sp.textContent=TXT[st].toUpperCase();sp.title='Mudar estado';sp.onclick=()=>seguinte(id,it.date.slice(0,7));
+    });
   }catch(e){console.error('R39 créditos',e);}
 }
 const _cr=window.renderUnifiedCreditsScreen;
-if(typeof _cr==='function')window.renderUnifiedCreditsScreen=function(){const r=_cr.apply(this,arguments);melhorarCreditos();recolocar();return r;};
+if(typeof _cr==='function')window.renderUnifiedCreditsScreen=function(){const r=_cr.apply(this,arguments);melhorarCreditos();botaoCabecalho();return r;};
 const _ra=window.renderApp;
-if(typeof _ra==='function')window.renderApp=function(){const r=_ra.apply(this,arguments);try{recolocar();}catch(e){}return r;};
+if(typeof _ra==='function')window.renderApp=function(){const r=_ra.apply(this,arguments);try{botaoCabecalho();}catch(e){}return r;};
+let tent=0;const t0=setInterval(()=>{botaoCabecalho();if($('r39-share')||++tent>40)clearInterval(t0);},250);
 window.R39={abrir,definir};
-window.__r39test={linhasContas,linhasCreditos,desenhar};
+window.__r39test={linhasContas,linhasCreditos,ganhosMes,dadosCredito,desenhar};
+})();
+</script>
+
+<style id="r40-css">
+/* NOVO — R40: Definições e Ajuda mais arrumadas (só reorganiza o que já existe; não remove nada) */
+.r40-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.65;margin:18px 0 4px}
+.r40-h.risco{color:#e11d48;opacity:.9}
+#r40-search{width:100%;padding:9px 12px;border-radius:12px;border:1px solid #94a3b880;background:transparent;color:inherit;font:inherit;margin:8px 0 2px}
+#r40-estado{font-size:12px;opacity:.8;margin:6px 0 0}
+#help26 .r40-howto summary{font-weight:800}
+#help26 .r40-howto p,#help26 .r40-howto li{font-size:13px;line-height:1.55}
+</style>
+<script id="r40">
+// NOVO — R40: reorganiza as Definições em grupos (Aparência, Dados, Calendário, Contas e ganhos, Zona de risco) e acrescenta à Ajuda um «Guia rápido» por tarefas.
+// Move os elementos existentes (não os clona), por isso os botões e ligações continuam a funcionar.
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/gi,' ').replace(/\s+/g,' ').trim().toLowerCase();
+const GRUPOS=[
+  ['Aparência',['personalizacao','animacoes e som','cores das categorias','tema sazonal']],
+  ['Dados e sincronização',['guardar e atualizar']],
+  ['Calendário',['calendarizacao']],
+  ['Contas e ganhos',['revisao de inicio de ano']],
+  ['Zona de risco',['ganhos antigos legacy']]
+];
+const RENOMEAR={'ganhos antigos legacy':'🧹 Apagar ganhos antigos (legacy)'};
+function organizarDefinicoes(){
+  try{
+    const p=document.querySelector('#settings-modal .settings-panel');if(!p)return;
+    const dets=[...p.querySelectorAll(':scope > details')];if(!dets.length)return;
+    const chave=d=>d.dataset.r40||(d.dataset.r40=norm((d.querySelector('summary')||{}).textContent));
+    const usados=new Set(),ordem=[];
+    GRUPOS.forEach(([nome,chaves])=>{
+      const dentro=chaves.map(k=>dets.find(d=>chave(d)===k)).filter(Boolean);
+      dentro.forEach(d=>usados.add(d));
+      ordem.push([nome,dentro]);
+    });
+    const outros=dets.filter(d=>!usados.has(d));
+    if(outros.length){const i=ordem.findIndex(o=>o[0]==='Zona de risco');ordem.splice(i<0?ordem.length:i,0,['Avançado',outros]);}
+    p.querySelectorAll(':scope > .r40-h').forEach(e=>e.remove());
+    const topo=p.firstElementChild;
+    if(!$('r40-search')){
+      const i=document.createElement('input');i.id='r40-search';i.type='search';i.placeholder='Procurar nas definições…';i.setAttribute('aria-label','Procurar nas definições');
+      const st=document.createElement('p');st.id='r40-estado';
+      topo.after(st);st.after(i);
+      i.oninput=()=>filtrar(i.value);
+    }
+    const estado=$('sync-status');if($('r40-estado'))$('r40-estado').textContent='Estado dos dados: '+((estado&&estado.textContent.trim())||'—');
+    let ancora=$('r40-search');
+    ordem.forEach(([nome,lista])=>{
+      if(!lista.length)return;
+      const h=document.createElement('div');h.className='r40-h'+(nome==='Zona de risco'?' risco':'');h.textContent=nome;
+      ancora.after(h);ancora=h;
+      lista.forEach(d=>{
+        const k=chave(d);
+        if(RENOMEAR[k]){const s=d.querySelector('summary');if(s)s.textContent=RENOMEAR[k];}
+        ancora.after(d);ancora=d;
+      });
+    });
+  }catch(e){console.error('R40 definições',e);}
+}
+function filtrar(q){
+  const p=document.querySelector('#settings-modal .settings-panel');if(!p)return;
+  const t=norm(q);
+  p.querySelectorAll(':scope > details').forEach(d=>{const ok=!t||norm(d.textContent).includes(t);d.hidden=!ok;if(t&&ok)d.open=true;});
+  p.querySelectorAll(':scope > .r40-h').forEach(h=>{let n=h.nextElementSibling,vis=false;while(n&&!n.classList.contains('r40-h')){if(n.tagName==='DETAILS'&&!n.hidden)vis=true;n=n.nextElementSibling;}h.hidden=!vis;});
+}
+const GUIA=[
+  ['Marcar uma conta como paga','<p>Nas <b>Contas</b>, toca no valor do mês. Cada toque muda o estado: ❌ Por pagar → 🟡 Separado → ✅ Pago. «Separado» é dinheiro já guardado para pagar.</p><p>Na vista Geral o toque muda o estado para as duas pessoas. Nas vistas M ou S muda só para essa pessoa.</p>'],
+  ['Partilhar o extrato do mês','<p>Toca em <b>📤</b> no topo. Escolhe o mês, vê a pré-visualização e toca em <b>Partilhar</b>.</p><p>O extrato mostra as contas da vista em que estás, cada uma com o estado, e no fim os gastos, os ganhos e o saldo previsto. O saldo previsto é uma previsão do orçamento, não o saldo do banco.</p>'],
+  ['Créditos e dívidas: o dia a dia','<p>Em <b>Créditos</b> escolhe o crédito. Marca a prestação do mês como Pendente, Separado ou Pago.</p><ul><li><b>Corrigir saldo</b>: escreve o saldo que vês no banco. Passa a ser a nova base.</li><li><b>Pagamento extra</b>: abate ao saldo sem criar uma despesa nas Contas.</li><li><b>Avançado</b>: mostra o registo antigo e o acerto antigo.</li></ul><p>Em <b>Dívidas manuais</b> funciona da mesma forma. Cria a dívida com «+ Nova dívida».</p>'],
+  ['Terminar ou rever contas no início do ano','<p>Em <b>Definições › Revisão de início de ano</b> vês as contas sem fim definido. Para cada uma escolhes «Mantém» ou «Termina em…». O histórico fica guardado e só os meses seguintes deixam de contar.</p>'],
+  ['Ganhos do mês','<p>Nas Contas, toca em <b>Ganhos</b> e depois em <b>+ Adicionar</b>. Dás um nome, o valor e o mês. O valor pode ser editado mês a mês.</p>']
+];
+function guiaAjuda(){
+  try{
+    const p=document.querySelector('#help26 .settings-panel');if(!p||p.querySelector('#r40-guia'))return;
+    const topo=p.firstElementChild;
+    const h1=document.createElement('div');h1.className='r40-h';h1.id='r40-guia';h1.textContent='Guia rápido';
+    let ancora=h1;topo.after(h1);
+    GUIA.forEach(([t,c],i)=>{const d=document.createElement('details');d.className='r40-howto';d.innerHTML='<summary>'+t+'</summary>'+c;ancora.after(d);ancora=d;});
+    const h2=document.createElement('div');h2.className='r40-h';h2.textContent='Detalhes e resolução de problemas';ancora.after(h2);
+    const NOVOS={'revisao 28 disposicao e filtros':'Filtros, pesquisa e disposição das contas','revisao 30 ganhos creditos e efeitos':'Ganhos, créditos e efeitos'};
+    p.querySelectorAll(':scope > details:not(.r40-howto) > summary').forEach(s=>{const k=norm(s.textContent);if(NOVOS[k])s.textContent=NOVOS[k];});
+  }catch(e){console.error('R40 ajuda',e);}
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('#settings-open,#help-open26');if(!t)return;
+  if(t.id==='settings-open'){setTimeout(organizarDefinicoes,120);setTimeout(organizarDefinicoes,700);}
+  else{setTimeout(guiaAjuda,80);}
+});
+window.__r40test={organizarDefinicoes,guiaAjuda,filtrar};
 })();
 </script>
 </body>
