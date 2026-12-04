@@ -8507,29 +8507,55 @@ const dget=()=>{try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&A
 const dput=d=>{try{localStorage.setItem(DK,JSON.stringify(d));}catch(e){alert('Não foi possível guardar neste dispositivo.');}};
 const logd=(d,t)=>{(d.log=d.log||[]).push({ts:Date.now(),t});};
 const find=(D,id)=>D.items.find(x=>x.id===id);
-let view='cred';
+let view='cred';let histOpen=false; // ALTERADO (R39)
 const pill=(on,txt,fn,col)=>'<button type="button" onclick="'+fn+'" style="padding:6px 12px;border-radius:99px;border:1px solid rgba(148,163,184,.5);font-weight:700;cursor:pointer;color:'+(on?'#fff':'inherit')+';background:'+(on?(col||'#6366f1'):'transparent')+'">'+txt+'</button>';
 const box=(t,val,c)=>'<div style="padding:10px;border-radius:14px;background:rgba(127,127,127,.10)"><div style="font-size:11px;opacity:.7">'+t+'</div><div style="font-weight:800;font-size:17px;'+(c?'color:'+c:'')+'">'+val+'</div></div>';
 const btn=(t,fn)=>'<button type="button" onclick="'+fn+'" style="padding:7px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.5);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer">'+t+'</button>';
 const IC={PENDING:'❌',SEPARATED:'🟡',PAID:'✅'},LB={PENDING:'Pendente',SEPARATED:'Separado',PAID:'Pago'};
 const rowS='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(148,163,184,.25)';
 function paintDebts(){
-  const P=$('r36-panel');if(!P)return;const D=dget(),T=todayS();
+  // ALTERADO (R39): mesmo desenho do ecrã de Créditos (cartões, prestação do mês, histórico) + estados Pendente/Separado/Pago.
+  const P=$('r36-panel');if(!P)return;P.style.padding='0 0 16px';
+  const D=dget(),T=todayS();
   const items=D.items.filter(x=>D.filter==='ALL'||x.owner===D.filter);
   let s=find(D,D.sel);if(!s||!items.includes(s))s=items[0]||null;
-  let h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+[['ALL','Todos'],['M','M'],['S','S'],['BOTH','Ambos']].map(a=>pill(D.filter===a[0],a[1],"D36.filter('"+a[0]+"')")).join('')+'</div>';
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+items.map(x=>pill(s&&x.id===s.id,esc(x.name)+' · '+OWN[x.owner],"D36.pick('"+x.id+"')",OCOL[x.owner])).join('')+pill(false,'+ Nova dívida',"D36.newDebt()")+'</div>';
-  if(!s){P.innerHTML=h+'<p style="opacity:.7;font-size:13px">Ainda não há dívidas'+(D.items.length?' para este titular':'')+'. Cria a primeira em “+ Nova dívida”.</p>';return;}
+  const falta=items.reduce((n,x)=>n+Math.max(calc36(x,T).saldo,0),0),mens=items.reduce((n,x)=>n+(Number(x.monthly)||0),0);
+  const fb=(k,t,cls)=>'<button type="button" onclick="D36.filter(\''+k+'\')" class="px-3 py-1 rounded-full text-xs font-bold '+(D.filter===k?cls:'bg-slate-800 text-slate-400')+'">'+t+'</button>';
+  let h='<div class="p-4 border-b border-slate-800 bg-slate-900/60"><h3 class="font-black text-lg text-amber-400 flex items-center gap-2">🧾 Dívidas manuais</h3>'+
+    '<p class="text-xs text-slate-400">Em dívida: <strong class="text-slate-200">'+eur(falta)+'</strong> · Mensalidades: <strong class="text-slate-200">'+eur(mens)+'/mês</strong></p></div>'+
+    '<div class="px-4 py-3 bg-slate-950/40 border-b border-slate-800/80 flex flex-col gap-2.5">'+
+    '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar"><span class="text-[11px] font-bold text-slate-400">Titular:</span>'+fb('ALL','Todos','bg-slate-200 text-slate-950')+fb('M','Miguel (🧔)','bg-blue-600 text-white')+fb('S','Sofia (👩)','bg-pink-600 text-white')+fb('BOTH','Ambos (M+S)','bg-purple-600 text-white')+'</div>'+
+    '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">'+items.map(x=>'<button type="button" onclick="D36.pick(\''+x.id+'\')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cartoon-bounce '+(s&&x.id===s.id?'bg-amber-400 text-slate-950 shadow-md font-black':'bg-slate-800/80 text-slate-300 hover:bg-slate-700')+'">'+esc(x.name)+' · '+OWN[x.owner]+'</button>').join('')+
+    '<button type="button" onclick="D36.newDebt()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-indigo-600 hover:bg-indigo-500 text-white">+ Nova dívida</button></div></div>';
+  if(!s){P.innerHTML=h+'<p class="p-4 text-sm opacity-70">Ainda não há dívidas'+(D.items.length?' para este titular':'')+'. Cria a primeira em “+ Nova dívida”.</p>';return;}
   const c=calc36(s,T),id=s.id;
-  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">'+box('Saldo em falta',eur(Math.max(c.saldo,0)),c.saldo<=0?'#10b981':'#f59e0b')+box('Meses restantes',c.rem===null?'—':String(c.rem))+box('Conclusão estimada',c.est==='Concluída'?'✅ Concluída':c.est?fd(c.est):'—')+box('Mensalidade',eur(s.monthly))+'</div>';
-  h+='<p style="font-size:12px;opacity:.75;margin:10px 0">Titular: <b>'+OWN[s.owner]+'</b> · Total de referência: '+eur(s.total)+' · Saldo confirmado: '+eur(c.base.bal)+' em '+fd(c.base.date)+' · Vence dia '+s.dueDay+' · Prestações pagas: '+eur(c.paid)+' · Extras: '+eur(c.extra)+'</p>';
-  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+btn('✏️ Editar',"D36.editDebt('"+id+"')")+btn('⚖️ Corrigir saldo',"D36.fix('"+id+"')")+btn('➕ Pagamento extra',"D36.addExtra('"+id+"')")+btn('🗑 Eliminar',"D36.delDebt('"+id+"')")+'</div>';
-  h+='<h4 style="font-weight:800;margin:8px 0 2px">Prestações mensais</h4>';
-  h+=instMonths(s,T).reverse().map(k=>{const i=(s.inst||{})[k]||{state:'PENDING'},p=k.split('-').map(Number),due=dueOf(p[0],p[1]-1,s.dueDay),amt=i.amount!=null?i.amount:s.monthly;
-    return '<div style="'+rowS+'"><button type="button" onclick="D36.cycle(\''+id+'\',\''+k+'\')" title="Mudar estado" style="font-size:20px;background:none;border:0;cursor:pointer">'+IC[i.state||'PENDING']+'</button><div style="flex:1"><b>'+MONTHS[p[1]-1]+' '+p[0]+'</b><div style="font-size:11px;opacity:.7">'+LB[i.state||'PENDING']+' · vence '+fd(due)+(i.state==='PAID'?' · pago em '+fd(i.paidDate):'')+'</div></div><b>'+eur(amt)+'</b><button type="button" onclick="D36.editInst(\''+id+'\',\''+k+'\')" style="background:none;border:0;cursor:pointer">✏️</button></div>';}).join('');
-  h+='<h4 style="font-weight:800;margin:14px 0 2px">Pagamentos extra</h4>';
-  h+=(s.extras||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).map(x=>'<div style="'+rowS+(x.void?';opacity:.5;text-decoration:line-through':'')+'"><div><b>'+fd(x.date)+'</b>'+(x.note?'<div style="font-size:11px;opacity:.7">'+esc(x.note)+'</div>':'')+'</div><div style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;opacity:.7">abate '+eur(x.amount)+'</span><b>'+eur(x.amount)+'</b>'+btn(x.void?'Reativar':'Anular',"D36.toggleExtra('"+id+"','"+x.id+"')")+'</div></div>').join('')||'<p style="font-size:12px;opacity:.7">Sem pagamentos extra.</p>';
-  h+='<details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">Histórico e auditoria ('+(s.log||[]).length+')</summary>'+(s.log||[]).slice().reverse().map(l=>'<div style="'+rowS+';font-size:12px"><span>'+esc(l.t)+'</span><span style="opacity:.6;white-space:nowrap">'+new Date(l.ts).toLocaleString('pt-PT')+'</span></div>').join('')+'</details>';
+  const card=(t,val,col,sub)=>'<div class="card-bg p-3.5 rounded-2xl border border-slate-700/60 shadow-lg"><div class="text-[11px] font-bold text-slate-400">'+t+'</div><div class="text-xl font-black '+col+' mt-1">'+val+'</div><div class="text-[10px] text-slate-400 mt-0.5">'+sub+'</div></div>';
+  h+='<div class="p-4 grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-900/30">'+
+    card('Saldo em falta',eur(Math.max(c.saldo,0)),c.saldo<=0?'text-emerald-400':'text-rose-400','Confirmado: '+eur(c.base.bal)+' em '+fd(c.base.date))+
+    card('Meses restantes',c.rem===null?'—':c.rem+' Meses','text-blue-400','Vence dia '+s.dueDay)+
+    card('Conclusão estimada',c.est==='Concluída'?'✅ Concluída':c.est?fd(c.est):'—','text-emerald-400','Total de referência: '+eur(s.total))+
+    card('Mensalidade',eur(s.monthly),'text-amber-300','Titular: '+OWN[s.owner])+'</div>';
+  const now=new Date(),y=Number(selectedYear),mi=(selectedMonthIdx==='all'||selectedMonthIdx==null)?now.getMonth():Number(selectedMonthIdx),key=y+'-'+pad(mi+1);
+  const ff=firstDue(s),fk=ff.Y+'-'+pad(ff.M+1),hasInst=key>=fk;
+  const it=(s.inst||{})[key]||{state:'PENDING'},st=it.state||'PENDING',amt=it.amount!=null?it.amount:s.monthly;
+  const after=st==='PAID'?Math.max(c.saldo,0):Math.max(c.saldo-amt,0);
+  const ON={PENDING:'bg-rose-500 text-white',SEPARATED:'bg-amber-400 text-slate-950',PAID:'bg-emerald-500 text-slate-950'};
+  const sb=(k)=>'<button type="button" onclick="D36.set(\''+id+'\',\''+key+'\',\''+k+'\')" class="px-3 py-2.5 rounded-xl text-xs font-black cartoon-bounce '+(st===k?ON[k]:'bg-slate-800 text-slate-300 hover:bg-slate-700')+'">'+IC[k]+' '+LB[k]+'</button>';
+  h+='<div class="p-5 border-y border-slate-800 bg-slate-950/40"><div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4"><div>'+
+    '<span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Prestação do mês selecionado ('+key+')</span>'+
+    (hasInst?'<div class="text-3xl font-black text-amber-300 mt-1">'+eur(amt)+'</div><p class="text-xs opacity-75 mt-0.5">Saldo restante após prestação: <strong class="text-slate-100">'+eur(after)+'</strong>'+(st==='PAID'&&it.paidDate?' · paga em '+fd(it.paidDate):'')+'</p>':
+      '<div class="text-lg font-black text-slate-300 mt-1">Sem prestação neste mês</div><p class="text-xs opacity-75 mt-0.5">A primeira prestação é em '+fd(dueOf(ff.Y,ff.M,s.dueDay))+'.</p>')+
+    '</div><div class="flex items-center gap-2 flex-wrap">'+(hasInst?sb('PENDING')+sb('SEPARATED')+sb('PAID'):'')+
+    '<button type="button" onclick="D36.toggleHist()" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold">📜 Histórico</button></div></div>'+
+    '<div class="flex flex-wrap gap-2 mt-4">'+['✏️ Editar|editDebt','⚖️ Corrigir saldo|fix','➕ Pagamento extra|addExtra','🗑 Eliminar|delDebt'].map(x=>{const a=x.split('|');return '<button type="button" onclick="D36.'+a[1]+'(\''+id+'\')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold">'+a[0]+'</button>';}).join('')+'</div></div>';
+  const badge=(k,state)=>{const cl={PENDING:'bg-rose-500/20 text-rose-400',SEPARATED:'bg-amber-400/20 text-amber-300',PAID:'bg-emerald-500/20 text-emerald-400'}[state];return '<button type="button" onclick="D36.cycle(\''+id+'\',\''+k+'\')" title="Mudar estado" class="px-2 py-0.5 rounded-full text-[10px] font-bold '+cl+'">'+LB[state].toUpperCase()+'</button>';};
+  h+='<div id="r36-hist" class="'+(histOpen?'':'hidden ')+'overflow-x-auto p-4 bg-slate-900/20"><table class="w-full text-left text-xs border-collapse"><thead class="bg-slate-950/80 text-[11px] uppercase border-b border-slate-800"><tr><th class="p-2.5 text-slate-400">Mês</th><th class="p-2.5 text-slate-400 text-right">Prestação</th><th class="p-2.5 text-slate-400 text-center">Estado</th><th class="p-2.5"></th></tr></thead><tbody class="divide-y divide-slate-800/40">'+
+    instMonths(s,T).reverse().map(k=>{const i=(s.inst||{})[k]||{state:'PENDING'},p=k.split('-').map(Number),a=i.amount!=null?i.amount:s.monthly;
+      return '<tr class="hover:bg-slate-800/20"><td class="p-2 text-slate-300 font-bold">'+MONTHS[p[1]-1]+' '+p[0]+'<div class="text-[10px] font-normal opacity-70">vence '+fd(dueOf(p[0],p[1]-1,s.dueDay))+(i.state==='PAID'&&i.paidDate?' · pago em '+fd(i.paidDate):'')+'</div></td><td class="p-2 text-right font-black text-slate-100">'+eur(a)+'</td><td class="p-2 text-center">'+badge(k,i.state||'PENDING')+'</td><td class="p-2 text-right"><button type="button" onclick="D36.editInst(\''+id+'\',\''+k+'\')" class="opacity-70">✏️</button></td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="px-4 pt-4"><h4 class="font-extrabold text-sm text-slate-300">Pagamentos extra</h4>'+
+    ((s.extras||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).map(x=>'<div style="'+rowS+(x.void?';opacity:.5;text-decoration:line-through':'')+'"><div><b>'+fd(x.date)+'</b>'+(x.note?'<div style="font-size:11px;opacity:.7">'+esc(x.note)+'</div>':'')+'</div><div style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;opacity:.7">abate</span><b>'+eur(x.amount)+'</b>'+btn(x.void?'Reativar':'Anular',"D36.toggleExtra('"+id+"','"+x.id+"')")+'</div></div>').join('')||'<p class="text-xs opacity-70">Sem pagamentos extra.</p>')+
+    '<p class="text-[11px] opacity-70 mt-3">Prestações pagas: '+eur(c.paid)+' · Extras: '+eur(c.extra)+'</p>'+
+    '<details style="margin-top:12px"><summary style="font-weight:800;cursor:pointer">Histórico e auditoria ('+(s.log||[]).length+')</summary>'+(s.log||[]).slice().reverse().map(l=>'<div style="'+rowS+';font-size:12px"><span>'+esc(l.t)+'</span><span style="opacity:.6;white-space:nowrap">'+new Date(l.ts).toLocaleString('pt-PT')+'</span></div>').join('')+'</details></div>';
   P.innerHTML=h;
 }
 function mount(){
@@ -8572,9 +8598,13 @@ window.D36={
     if(!x.void&&!confirm('Anular este pagamento extra? Pode reativá-lo depois.'))return;x.void=!x.void;logd(d,'Extra de '+eur(x.amount)+' ('+fd(x.date)+') '+(x.void?'anulado':'reativado'));});},
   delDebt(id){const D=dget(),d=find(D,id);if(!d)return;if(!confirm('Eliminar a dívida “'+d.name+'” e todo o histórico? Não dá para desfazer.'))return;
     D.items=D.items.filter(x=>x.id!==id);D.sel=null;dput(D);paintDebts();},
-  cycle(id,k){upd(D=>{const d=find(D,id);if(!d)return;d.inst=d.inst||{};const i=d.inst[k]||{state:'PENDING'},nx={PENDING:'SEPARATED',SEPARATED:'PAID',PAID:'PENDING'}[i.state||'PENDING'];
+  cycle(id,k){let nx='PENDING';upd(D=>{const d=find(D,id);if(!d)return;d.inst=d.inst||{};const i=d.inst[k]||{state:'PENDING'};nx={PENDING:'SEPARATED',SEPARATED:'PAID',PAID:'PENDING'}[i.state||'PENDING'];
     i.state=nx;if(i.amount==null)i.amount=d.monthly;i.paidDate=nx==='PAID'?(i.paidDate||todayS()):null;d.inst[k]=i;
-    const p=k.split('-').map(Number);logd(d,'Prestação '+MONTHS[p[1]-1]+' '+p[0]+': '+LB[nx]+(nx==='PAID'?' · '+eur(i.amount)+' em '+fd(i.paidDate):''));});},
+    const p=k.split('-').map(Number);logd(d,'Prestação '+MONTHS[p[1]-1]+' '+p[0]+': '+LB[nx]+(nx==='PAID'?' · '+eur(i.amount)+' em '+fd(i.paidDate):''));});try{playSoundForStatus(nx);}catch(e){}},
+  set(id,k,st){upd(D=>{const d=find(D,id);if(!d)return;d.inst=d.inst||{};const i=d.inst[k]||{state:'PENDING'};
+    i.state=st;if(i.amount==null)i.amount=d.monthly;i.paidDate=st==='PAID'?(i.paidDate||todayS()):null;d.inst[k]=i;
+    const p=k.split('-').map(Number);logd(d,'Prestação '+MONTHS[p[1]-1]+' '+p[0]+': '+LB[st]+(st==='PAID'?' · '+eur(i.amount)+' em '+fd(i.paidDate):''));});try{playSoundForStatus(st);}catch(e){}},
+  toggleHist(){histOpen=!histOpen;paintDebts();},
   editInst(id,k){const d=find(dget(),id);if(!d)return;const i=(d.inst||{})[k]||{state:'PENDING'};
     ask('Prestação '+k.split('-').reverse().join('/'),selF('i-st','Estado',[['PENDING','❌ Pendente'],['SEPARATED','🟡 Separado'],['PAID','✅ Pago']],i.state||'PENDING')+fld('i-amt','Valor efetivo (€)','number',i.amount!=null?i.amount:d.monthly,'step="0.01" min="0"')+fld('i-date','Data de pagamento','date',i.paidDate||''),()=>{
       const st=v('i-st'),amt=num(v('i-amt')),date=v('i-date');if(!(amt>=0))return 'Indica um valor válido.';if(st==='PAID'&&!dateOk(date))return 'Indica a data de pagamento.';
@@ -9172,6 +9202,220 @@ if(typeof PWASync!=='undefined'&&PWASync&&typeof PWASync.loaded==='function'){
   PWASync.loaded=function(){const r=_ld.apply(this,arguments);setTimeout(banner,2500);return r;};
 }
 window.__r38test={semFim,inicioDe,fimSugerido,abrir,banner};
+})();
+</script>
+
+<style id="r39-css">
+/* NOVO — R39: extrato partilhável + estados Pendente/Separado/Pago nos créditos */
+#r39-share{border-radius:999px;padding:9px 14px;font-weight:800;font-size:13px;border:1px solid #0ea5e9;background:#0ea5e9;color:#fff;cursor:pointer}
+#r28-toolbar #r39-share{grid-column:1/-1;justify-self:start}
+#r36-bar #r39-share{margin-left:auto}
+#r39-dlg{width:min(96vw,520px);padding:0;border:1px solid #64748b;border-radius:22px;background:var(--surface,#fff);color:var(--ink,#0f172a)}
+#r39-dlg::backdrop{background:rgba(0,0,0,.6)}
+#r39-dlg form{padding:18px;margin:0;max-height:90dvh;overflow:auto}
+#r39-dlg h2{font-size:18px;font-weight:800;margin:0 0 8px}
+#r39-dlg .r39-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:13px}
+#r39-dlg select{width:auto!important;margin:0!important;padding:6px 8px!important;display:inline-block!important}
+#r39-dlg img{width:100%;height:auto;border-radius:12px;border:1px solid #94a3b855;margin-top:8px;background:#fff}
+#r39-dlg .r39-act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+#r39-dlg button{border-radius:12px;padding:9px 14px;border:1px solid #94a3b8;font-weight:800;cursor:pointer}
+#r39-dlg .r39-ok{background:#0ea5e9;border-color:#0ea5e9;color:#fff}
+</style>
+<script id="r39">
+// NOVO — R39. (1) Extrato do mês como imagem partilhável, a refletir o ecrã no momento. (2) Estado Pendente/Separado/Pago nas prestações dos Créditos.
+// Não altera dados das contas. Só escreve o estado de uma prestação de crédito quando o utilizador o muda.
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const eur=n=>Number(n||0).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const TXT={PENDING:'por pagar',SEPARATED:'separado',PAID:'pago'},COR={PENDING:'#e11d48',SEPARATED:'#d97706',PAID:'#059669'};
+const ACENTO={geral:'#10b981',m:'#3b82f6',s:'#ec4899',semperfif:'#8b5cf6',creditos:'#f59e0b',casa:'#f97316',carro:'#06b6d4',credito_ab:'#6366f1'};
+const NOME={geral:'Contas Geral',m:'Contas M',s:'Contas S',semperfif:'Contas Semperfif'};
+const CRED=new Set(['creditos','casa','carro','credito_ab']);
+const som=s=>{try{playSoundForStatus(s);}catch(e){}};
+const estadoOk=x=>x==='PAID'?'PAID':x==='SEPARATED'?'SEPARATED':'PENDING';
+const mesPadrao=()=>(selectedMonthIdx==='all'||selectedMonthIdx==null)?new Date().getMonth():Number(selectedMonthIdx);
+
+/* ===== linhas do extrato ===== */
+function linhasContas(tab,m){
+  const y=Number(selectedYear),who=(tab==='m'||tab==='s')?tab.toUpperCase():null;
+  const accs=(appData.accounts||[]).filter(a=>{
+    if(tab==='geral')return a.scope!=='semperfif';
+    if(tab==='semperfif')return a.payer==='SEMPERFIF';
+    return who?Number(parts10(a,m)[who]||0)>0:false;
+  }).filter(a=>occurs11(a,y,m));
+  const ordem=[...new Set(['Contas Fixas','Cartões e Créditos','Prestações','Seguros','Casa','Loja',...accs.map(a=>a.group)])];
+  const out=[];
+  ordem.forEach(g=>accs.filter(a=>a.group===g).forEach(a=>out.push({nome:a.name,valor:who?Number(parts10(a,m)[who]||0):Number(total10(a,m)||0),estado:estadoOk(individualStatus(a,m,tab))})));
+  return out;
+}
+function yyDue(Y,M,day){const dim=new Date(Y,M+1,0).getDate();return Y+'-'+pad(M+1)+'-'+pad(Math.min(Number(day)||1,dim));}
+function linhasCreditos(m){
+  const key=Number(selectedYear)+'-'+pad(m+1),out=[];
+  [['🚘 Crédito Carro',CREDIT_CARRO_DATA,true],['🏠 Crédito Casa',CREDIT_CASA_DATA,false],['💳 Crédito AB',CREDIT_AB_DATA,false]].forEach(([nome,list,carro])=>{
+    const it=(list||[]).find(i=>i.date&&i.date.startsWith(key)&&i.status!=='BEGINNING');if(!it)return;
+    let v=Number(it.installment)||0;
+    if(!v&&carro&&it.status==='PENDING'){const prev=[...list].reverse().find(i=>i.date<it.date&&i.status==='PAID'&&i.installment>0);v=Math.min(prev?prev.installment:0,Number(it.balance)||0);}
+    out.push({nome,valor:v,estado:estadoOk(it.status)});
+  });
+  try{
+    const D=JSON.parse(localStorage.getItem('contas_debts_v36')||'null');
+    ((D&&D.items)||[]).forEach(d=>{
+      const p=String(d.refDate||'').split('-').map(Number);if(p.length<3)return;
+      let Y=p[0],M=p[1]-1;
+      if(yyDue(Y,M,d.dueDay)<=d.refDate){M++;if(M>11){M=0;Y++;}}
+      const fk=Y+'-'+pad(M+1),i=(d.inst||{})[key];
+      if(key<fk&&!i)return;
+      out.push({nome:'🧾 '+d.name,valor:i&&i.amount!=null?Number(i.amount):Number(d.monthly)||0,estado:estadoOk(i&&i.state)});
+    });
+  }catch(e){}
+  return out;
+}
+
+/* ===== imagem ===== */
+function desenhar(tit,sub,linhas,totais,acento){
+  const S=2,W=720,P=32,RH=46,HEAD=124,FOOT=totais?170:20;
+  const H=HEAD+Math.max(1,linhas.length)*RH+FOOT;
+  const c=document.createElement('canvas');c.width=W*S;c.height=H*S;
+  const g=c.getContext('2d');g.scale(S,S);
+  const F='system-ui,"Segoe UI","Noto Sans","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);g.fillStyle=acento;g.fillRect(0,0,W,12);
+  g.textBaseline='alphabetic';g.fillStyle='#0f172a';g.font='800 36px '+F;g.fillText(tit,P,P+44);
+  g.fillStyle='#64748b';g.font='500 18px '+F;g.fillText(sub,P,P+74);
+  let y=HEAD;
+  if(!linhas.length){g.fillStyle='#64748b';g.font='600 22px '+F;g.fillText('Sem pagamentos neste mês.',P,y+32);y+=RH;}
+  linhas.forEach((l,i)=>{
+    if(i%2===0){g.fillStyle='#f1f5f9';g.fillRect(P-14,y,W-2*P+28,RH);}
+    const dir=eur(l.valor)+' ('+TXT[l.estado]+')';
+    g.font='700 22px '+F;const rw=g.measureText(dir).width;
+    g.fillStyle=COR[l.estado];g.fillText(dir,W-P-rw,y+30);
+    g.font='600 22px '+F;g.fillStyle='#0f172a';
+    let n=String(l.nome);const max=W-2*P-rw-24;
+    while(g.measureText(n).width>max&&n.length>1)n=n.slice(0,-1);
+    if(n!==String(l.nome))n=n.trimEnd()+'…';
+    g.fillText(n,P,y+30);y+=RH;
+  });
+  if(totais){
+    const t={PENDING:0,SEPARATED:0,PAID:0};linhas.forEach(l=>{t[l.estado]+=l.valor;});
+    y+=14;g.fillStyle='#cbd5e1';g.fillRect(P,y,W-2*P,2);y+=34;
+    [['PENDING','Por pagar'],['SEPARATED','Separado'],['PAID','Pago']].forEach(([k,n])=>{
+      g.font='600 20px '+F;g.fillStyle=COR[k];g.fillText(n,P,y);
+      g.font='800 20px '+F;const v=eur(t[k]),w=g.measureText(v).width;g.fillText(v,W-P-w,y);y+=34;});
+  }
+  return c;
+}
+const blobDe=c=>new Promise(r=>c.toBlob(r,'image/png'));
+
+/* ===== diálogo ===== */
+let estado={m:0};
+function contexto(){
+  const tab=currentTab,cred=CRED.has(tab);
+  return {tab,cred,titulo:cred?'Créditos & Dívidas':(NOME[tab]||'Contas'),acento:ACENTO[tab]||'#10b981'};
+}
+function montar(){
+  const x=contexto(),m=estado.m,tot=$('r39-tot')?$('r39-tot').checked:false;
+  const linhas=x.cred?linhasCreditos(m):linhasContas(x.tab,m);
+  const agora=new Date().toLocaleString('pt-PT',{timeZone:'Europe/Lisbon',dateStyle:'short',timeStyle:'short'});
+  const c=desenhar(x.titulo,MES[m]+' '+selectedYear+' · extrato de '+agora,linhas,tot,x.acento);
+  estado.canvas=c;estado.nome='extrato-'+x.titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+selectedYear+'-'+pad(m+1)+'.png';
+  const img=$('r39-img');if(img)img.src=c.toDataURL('image/png');
+}
+function abrir(){
+  try{
+    if(typeof appData==='undefined'||!appData)throw Error('Dados ainda não carregados.');
+    estado.m=mesPadrao();
+    let D=$('r39-dlg');if(!D){D=document.createElement('dialog');D.id='r39-dlg';document.body.append(D);}
+    const x=contexto();
+    D.innerHTML='<form method="dialog" class="settings-panel"><h2>📤 Extrato — '+x.titulo+'</h2>'+
+      '<div class="r39-row"><label for="r39-mes">Mês</label><select id="r39-mes">'+MES.map((n,i)=>'<option value="'+i+'"'+(i===estado.m?' selected':'')+'>'+n+' '+selectedYear+'</option>').join('')+'</select>'+
+      '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="r39-tot"> Mostrar totais</label></div>'+
+      '<img id="r39-img" alt="Pré-visualização do extrato">'+
+      '<div class="r39-act"><button type="button" id="r39-fechar">Fechar</button><button type="button" id="r39-guardar">Guardar imagem</button><button type="button" id="r39-partilhar" class="r39-ok">Partilhar</button></div></form>';
+    $('r39-mes').onchange=e=>{estado.m=Number(e.target.value);montar();};
+    $('r39-tot').onchange=montar;
+    $('r39-fechar').onclick=()=>D.close();
+    $('r39-guardar').onclick=async()=>{guardar(await blobDe(estado.canvas),estado.nome);};
+    $('r39-partilhar').onclick=partilhar;
+    montar();D.showModal();
+  }catch(e){alert('Não foi possível criar o extrato: '+e.message);}
+}
+function guardar(blob,nome){
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+async function partilhar(){
+  try{
+    const blob=await blobDe(estado.canvas),file=new File([blob],estado.nome,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'Extrato'});return;}catch(e){if(e&&e.name==='AbortError')return;}
+    }
+    guardar(blob,estado.nome);alert('Este dispositivo não permite partilhar diretamente. A imagem foi guardada.');
+  }catch(e){alert('Não foi possível partilhar: '+e.message);}
+}
+function botao(){
+  try{
+    if($('r39-share')&&$('r39-share').isConnected)return;
+    const b=document.createElement('button');b.type='button';b.id='r39-share';b.textContent='📤 Extrato';b.onclick=abrir;
+    const host=CRED.has(currentTab)?$('r36-bar'):$('r28-toolbar');
+    if(host)host.append(b);
+  }catch(e){console.error('R39 botão',e);}
+}
+function recolocar(){
+  const b=$('r39-share'),host=CRED.has(currentTab)?$('r36-bar'):$('r28-toolbar');
+  if(b&&host&&b.parentElement!==host){b.remove();}
+  botao();
+}
+
+/* ===== estados nos créditos ===== */
+const MAPA=()=>({casa:CREDIT_CASA_DATA,carro:CREDIT_CARRO_DATA,credito_ab:CREDIT_AB_DATA});
+const CK='contas_credits_v34';
+function persistir(id,item){
+  try{const o=JSON.parse(localStorage.getItem(CK)||'{}');o[id+'|'+item.date]=[item.status,item.balance];localStorage.setItem(CK,JSON.stringify(o));}catch(e){}
+  try{saveDataToLocalStorage();}catch(e){console.error('R39 guardar',e);}
+}
+function definir(id,prefixo,st){
+  const list=MAPA()[id],item=list&&list.find(i=>i.date&&i.date.startsWith(prefixo)&&i.status!=='BEGINNING');if(!item)return;
+  item.status=st;persistir(id,item);som(st);
+  try{renderUnifiedCreditsScreen();}catch(e){}
+}
+function seguinte(id,prefixo){
+  const list=MAPA()[id],item=list&&list.find(i=>i.date&&i.date.startsWith(prefixo)&&i.status!=='BEGINNING');if(!item)return;
+  definir(id,prefixo,{PENDING:'SEPARATED',SEPARATED:'PAID',PAID:'PENDING'}[estadoOk(item.status)]);
+}
+function melhorarCreditos(){
+  try{
+    const c=$('credit-container');if(!c)return;
+    const old=c.querySelector('button[onclick^="toggleCreditPaidStatus("]');
+    if(old){
+      const m=/toggleCreditPaidStatus\('([^']+)',\s*'([^']+)'\)/.exec(old.getAttribute('onclick')||'');
+      const list=m&&MAPA()[m[1]],item=list&&list.find(i=>i.date&&i.date.startsWith(m[2])&&i.status!=='BEGINNING');
+      if(item){
+        const cur=estadoOk(item.status),ON={PENDING:'bg-rose-500 text-white',SEPARATED:'bg-amber-400 text-slate-950',PAID:'bg-emerald-500 text-slate-950'};
+        const box=document.createElement('div');box.className='flex items-center gap-2 flex-wrap';box.id='r39-estados';
+        box.innerHTML=[['PENDING','❌ Pendente'],['SEPARATED','🟡 Separado'],['PAID','✅ Pago']].map(([k,t])=>'<button type="button" data-st="'+k+'" class="px-3 py-2.5 rounded-xl text-xs font-black cartoon-bounce '+(cur===k?ON[k]:'bg-slate-800 text-slate-300 hover:bg-slate-700')+'">'+t+'</button>').join('');
+        box.querySelectorAll('button').forEach(b=>b.onclick=()=>definir(m[1],m[2],b.dataset.st));
+        old.replaceWith(box);
+        const sep=list.filter(i=>i.status==='SEPARATED').length;
+        if(sep){const el=[...c.querySelectorAll('.text-blue-400')].find(e=>/^\d+\s*Meses/.test(e.textContent.trim()));if(el)el.textContent=el.textContent.replace(/^\s*(\d+)/,(_,n)=>String(Number(n)+sep));}
+        const rows=c.querySelectorAll('#credit-history-table-wrapper tbody tr');
+        if(rows.length===list.length)rows.forEach((tr,i)=>{
+          const it=list[i];if(!it||it.status==='BEGINNING')return;
+          const sp=tr.querySelector('span');if(!sp)return;
+          const st=estadoOk(it.status);
+          sp.className='px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer '+({PENDING:'bg-rose-500/20 text-rose-400',SEPARATED:'bg-amber-400/20 text-amber-300',PAID:'bg-emerald-500/20 text-emerald-400'})[st];
+          sp.textContent=TXT[st].toUpperCase();sp.title='Mudar estado';
+          sp.onclick=()=>seguinte(m[1],it.date.slice(0,7));
+        });
+      }
+    }
+  }catch(e){console.error('R39 créditos',e);}
+}
+const _cr=window.renderUnifiedCreditsScreen;
+if(typeof _cr==='function')window.renderUnifiedCreditsScreen=function(){const r=_cr.apply(this,arguments);melhorarCreditos();recolocar();return r;};
+const _ra=window.renderApp;
+if(typeof _ra==='function')window.renderApp=function(){const r=_ra.apply(this,arguments);try{recolocar();}catch(e){}return r;};
+window.R39={abrir,definir};
+window.__r39test={linhasContas,linhasCreditos,desenhar};
 })();
 </script>
 </body>
