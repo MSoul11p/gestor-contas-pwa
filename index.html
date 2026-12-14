@@ -3041,6 +3041,34 @@ cycleStatus=function(id,m) {
     renderApp();
     if(isCalendarOpen)showCalendarDayDetails(a.day);
 };
+/* R41: saldos recalculados em cadeia (só linhas PAID descontam) + correção única de jan/mar 2026 do Carro, conforme a folha */
+function recalcCreditBalances(list){
+    if(!Array.isArray(list)||!list.length)return false;
+    let bal=Number((list.find(x=>x.status==='BEGINNING')||list[0]).balance)||0,changed=false;
+    list.forEach(r=>{
+        if(r.status==='BEGINNING')return;
+        if(r.status==='PAID')bal-=Number(r.installment||0);
+        const nb=Math.round(bal*100)/100;
+        if(r.balance!==nb){r.balance=nb;changed=true;}
+    });
+    return changed;
+}
+function reconcileCreditsR41(){
+    try{
+        let changed=false;
+        if(typeof appData==='object'&&appData&&!appData.fixCarro2026R41){
+            ['2026-01-01','2026-03-01'].forEach(d=>{
+                const it=CREDIT_CARRO_DATA.find(x=>x.date===d);
+                if(it){it.status='PENDING';it.installment=0;changed=true;}
+                appData.linkedCreditUpdates||={};
+                appData.linkedCreditUpdates['carro:'+d]={status:'PENDING',installment:0};
+            });
+            appData.fixCarro2026R41=true;
+        }
+        [CREDIT_CARRO_DATA,CREDIT_CASA_DATA,CREDIT_AB_DATA].forEach(l=>{if(recalcCreditBalances(l))changed=true;});
+        if(changed&&typeof saveDataToLocalStorage==='function')saveDataToLocalStorage();
+    }catch(e){console.error('R41',e);}
+}
 function syncLinkedCredit(a,m){
     const tab={
         '1':'casa','11':'carro','16':'credito_ab'
@@ -3059,6 +3087,7 @@ function syncLinkedCredit(a,m){
     appData.linkedCreditUpdates[tab+':'+item.date]={
         status:item.status,installment:item.installment
     };
+    recalcCreditBalances(list);
 }
 const loadBeforeV8=loadLocalStorageData;
 loadLocalStorageData=function(){
@@ -9414,12 +9443,12 @@ function dadosCredito(id){
   if(corr){const lp=[...pagas].reverse().find(r=>r.date<=corr.date),Bat=lp?Number(lp.balance):total;base=corr.balance-(Bat-Bnow);desde=corr.date;}
   const extras=E.mov.filter(m=>m.kind==='EXTRA'&&!m.void&&(m.date>desde||(corr&&m.date===desde&&m.ts>corr.ts))).reduce((n,m)=>n+Number(m.amount||0),0);
   const saldo=Math.max(0,Math.round((base-extras)*100)/100);
-  const pend=rows.filter(r=>r.status!=='PAID'&&(!ult||r.date>ult.date)).length;
+  const pend=rows.filter(r=>r.status!=='PAID').length;
   return {list,rows,total,Bnow,saldo,corr,extras,E,pend,fim:rows.length?rows[rows.length-1].date:null};
 }
 function definir(id,prefixo,st){
   const list=MAPA()[id],item=list&&list.find(i=>i.date&&i.date.startsWith(prefixo)&&i.status!=='BEGINNING');if(!item)return;
-  item.status=st;
+  item.status=st;recalcCreditBalances(list);
   try{const o=JSON.parse(localStorage.getItem(CK)||'{}');o[id+'|'+item.date]=[item.status,item.balance];localStorage.setItem(CK,JSON.stringify(o));}catch(e){}
   try{saveDataToLocalStorage();}catch(e){console.error('R39 guardar',e);}
   som(st);try{renderUnifiedCreditsScreen();}catch(e){}
@@ -9506,7 +9535,7 @@ function melhorarCreditos(){
   }catch(e){console.error('R39 créditos',e);}
 }
 const _cr=window.renderUnifiedCreditsScreen;
-if(typeof _cr==='function')window.renderUnifiedCreditsScreen=function(){const r=_cr.apply(this,arguments);melhorarCreditos();botaoCabecalho();return r;};
+if(typeof _cr==='function')window.renderUnifiedCreditsScreen=function(){reconcileCreditsR41();const r=_cr.apply(this,arguments);melhorarCreditos();botaoCabecalho();return r;};
 const _ra=window.renderApp;
 if(typeof _ra==='function')window.renderApp=function(){const r=_ra.apply(this,arguments);try{botaoCabecalho();}catch(e){}return r;};
 let tent=0;const t0=setInterval(()=>{botaoCabecalho();if($('r39-share')||++tent>40)clearInterval(t0);},250);
@@ -9606,6 +9635,5 @@ document.addEventListener('click',e=>{
 window.__r40test={organizarDefinicoes,guiaAjuda,filtrar};
 })();
 </script>
-  <script scr="./fix-carro.js"></script>
 </body>
 </html>
