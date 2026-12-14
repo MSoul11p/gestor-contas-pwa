@@ -9414,7 +9414,7 @@ function dadosCredito(id){
   if(corr){const lp=[...pagas].reverse().find(r=>r.date<=corr.date),Bat=lp?Number(lp.balance):total;base=corr.balance-(Bat-Bnow);desde=corr.date;}
   const extras=E.mov.filter(m=>m.kind==='EXTRA'&&!m.void&&(m.date>desde||(corr&&m.date===desde&&m.ts>corr.ts))).reduce((n,m)=>n+Number(m.amount||0),0);
   const saldo=Math.max(0,Math.round((base-extras)*100)/100);
-  const pend=rows.filter(r=>r.status!=='PAID').length;
+  const pend=rows.filter(r=>r.status!=='PAID'&&(!ult||r.date>ult.date)).length;
   return {list,rows,total,Bnow,saldo,corr,extras,E,pend,fim:rows.length?rows[rows.length-1].date:null};
 }
 function definir(id,prefixo,st){
@@ -9606,5 +9606,6 @@ document.addEventListener('click',e=>{
 window.__r40test={organizarDefinicoes,guiaAjuda,filtrar};
 })();
 </script>
+  <script scr="./fix-carro.js"></script>
 </body>
 </html>
