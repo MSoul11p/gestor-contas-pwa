@@ -10556,7 +10556,9 @@ window.R44={entry,proximos,totalMes,dayOf,entrarOffline,host};
 #r45-track{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;outline:none;transition:height .25s ease}
 #r45-track::-webkit-scrollbar{display:none}
 .r45-s{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}
-#r45-car #r44-top,#r45-car #calendar-drawer{margin:0}
+#r45-car #r44-top,#r45-car #calendar-drawer,#r45-car #kpi-panel{margin:0}
+#r45-car[data-solo] .r45-s:not(:last-child){display:none}
+#r45-car[data-solo] #r45-tabs{display:none}
 #r45-tabs{display:flex;justify-content:center;gap:6px;margin-top:8px}
 #r45-tabs button{min-height:36px;padding:4px 14px;border-radius:99px;border:1px solid rgba(148,163,184,.45);background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:800;opacity:.7;cursor:pointer;transition:background .2s,opacity .2s}
 #r45-tabs button.on{opacity:1;background:#10b981;border-color:#10b981;color:#052e22}
@@ -10565,12 +10567,12 @@ window.R44={entry,proximos,totalMes,dayOf,entrarOffline,host};
 @media(prefers-reduced-motion:reduce){#r45-track{transition:none}}
 </style>
 <script id="r45">
-/* R45 — Avisos e Calendário num cartão deslizante (esquerda/direita). O botão "Ver Calendário" fica escondido. */
+/* R45 — Avisos, Calendário e Saldo (KPIs) num cartão deslizante (esquerda/direita). O botão "Ver Calendário" fica escondido. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const TABS=['geral','m','s'];
 let car=null,track=null,tabsEl=null,slides=[],ativo=0;
-function idx(){return track?Math.max(0,Math.min(1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth)))):0;}
+function idx(){if(!track)return 0;if(car&&car.hasAttribute('data-solo'))return 2;return Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));}
 function marcar(){ativo=idx();if(!tabsEl)return;[...tabsEl.children].forEach((b,k)=>{b.classList.toggle('on',k===ativo);b.setAttribute('aria-selected',k===ativo?'true':'false');});}
 function ajustar(){if(!track)return;const s=slides[ativo],h=s?s.offsetHeight:0;track.style.height=h>0?h+'px':'';}
 function montar(){
@@ -10579,12 +10581,14 @@ function montar(){
   const top=(window.R44&&R44.host&&R44.host())||$('r44-top');
   car=document.createElement('section');car.id='r45-car';car.setAttribute('aria-label','Avisos e calendário (desliza para o lado)');
   track=document.createElement('div');track.id='r45-track';track.tabIndex=0;
-  const s1=document.createElement('div'),s2=document.createElement('div');s1.className=s2.className='r45-s';
-  if(top)s1.append(top);s2.append(d);track.append(s1,s2);slides=[s1,s2];
+  const s1=document.createElement('div'),s2=document.createElement('div'),s3=document.createElement('div');s1.className=s2.className=s3.className='r45-s';
+  if(top)s1.append(top);s2.append(d);
+  car.append(track);k.insertAdjacentElement('beforebegin',car);s3.append(k);
+  track.append(s1,s2,s3);slides=[s1,s2,s3];
   tabsEl=document.createElement('div');tabsEl.id='r45-tabs';tabsEl.setAttribute('role','tablist');
-  ['⏰ Avisos','📅 Calendário'].forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.textContent=t;
+  ['⏰ Avisos','📅 Calendário','💰 Saldo'].forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.textContent=t;
     b.onclick=()=>track.scrollTo({left:i*track.clientWidth,behavior:'smooth'});tabsEl.append(b);});
-  car.append(track,tabsEl);k.insertAdjacentElement('beforebegin',car);
+  car.append(tabsEl);
   let raf=0;
   track.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{marcar();ajustar();});},{passive:true});
   if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>ajustar());slides.forEach(s=>ro.observe(s));}
@@ -10593,7 +10597,11 @@ function montar(){
 }
 function sync45(){
   if(!montar())return;
-  const on=TABS.includes(currentTab);car.hidden=!on;
+  const full=TABS.includes(currentTab),solo=currentTab==='semperfif';
+  car.hidden=!(full||solo);
+  const era=car.hasAttribute('data-solo');
+  if(solo&&!era){car.setAttribute('data-solo','');}
+  else if(!solo&&era){car.removeAttribute('data-solo');track.scrollLeft=0;}
   marcar();ajustar();
 }
 if(typeof renderApp==='function'){
