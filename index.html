@@ -10546,7 +10546,66 @@ if(window.PWASync&&PWASync.loaded){const l=PWASync.loaded;
     try{snapshot();}catch(e){}lastHtml='';tick();return r;};}
 if(typeof renderApp==='function'){const ra=renderApp;window.renderApp=function(){const r=ra.apply(this,arguments);try{tick();}catch(e){}return r;};}
 tick();let n44=0;const i44=setInterval(()=>{tick();if(++n44>120)clearInterval(i44);},500);
-window.R44={entry,proximos,totalMes,dayOf,entrarOffline};
+window.R44={entry,proximos,totalMes,dayOf,entrarOffline,host};
+})();
+</script>
+
+<style id="r45-css">
+#r45-car{margin:0 0 14px}
+#r45-car[hidden]{display:none}
+#r45-track{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;outline:none;transition:height .25s ease}
+#r45-track::-webkit-scrollbar{display:none}
+.r45-s{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}
+#r45-car #r44-top,#r45-car #calendar-drawer{margin:0}
+#r45-tabs{display:flex;justify-content:center;gap:6px;margin-top:8px}
+#r45-tabs button{min-height:36px;padding:4px 14px;border-radius:99px;border:1px solid rgba(148,163,184,.45);background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:800;opacity:.7;cursor:pointer;transition:background .2s,opacity .2s}
+#r45-tabs button.on{opacity:1;background:#10b981;border-color:#10b981;color:#052e22}
+#btn-toggle-calendar{display:none!important}
+#calendar-drawer>div:first-child>button{display:none!important}
+@media(prefers-reduced-motion:reduce){#r45-track{transition:none}}
+</style>
+<script id="r45">
+/* R45 — Avisos e Calendário num cartão deslizante (esquerda/direita). O botão "Ver Calendário" fica escondido. */
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const TABS=['geral','m','s'];
+let car=null,track=null,tabsEl=null,slides=[],ativo=0;
+function idx(){return track?Math.max(0,Math.min(1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth)))):0;}
+function marcar(){ativo=idx();if(!tabsEl)return;[...tabsEl.children].forEach((b,k)=>{b.classList.toggle('on',k===ativo);b.setAttribute('aria-selected',k===ativo?'true':'false');});}
+function ajustar(){if(!track)return;const s=slides[ativo],h=s?s.offsetHeight:0;track.style.height=h>0?h+'px':'';}
+function montar(){
+  if(car&&car.isConnected)return true;
+  const k=$('kpi-panel'),d=$('calendar-drawer');if(!k||!d)return false;
+  const top=(window.R44&&R44.host&&R44.host())||$('r44-top');
+  car=document.createElement('section');car.id='r45-car';car.setAttribute('aria-label','Avisos e calendário (desliza para o lado)');
+  track=document.createElement('div');track.id='r45-track';track.tabIndex=0;
+  const s1=document.createElement('div'),s2=document.createElement('div');s1.className=s2.className='r45-s';
+  if(top)s1.append(top);s2.append(d);track.append(s1,s2);slides=[s1,s2];
+  tabsEl=document.createElement('div');tabsEl.id='r45-tabs';tabsEl.setAttribute('role','tablist');
+  ['⏰ Avisos','📅 Calendário'].forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.textContent=t;
+    b.onclick=()=>track.scrollTo({left:i*track.clientWidth,behavior:'smooth'});tabsEl.append(b);});
+  car.append(track,tabsEl);k.insertAdjacentElement('beforebegin',car);
+  let raf=0;
+  track.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{marcar();ajustar();});},{passive:true});
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>ajustar());slides.forEach(s=>ro.observe(s));}
+  window.addEventListener('resize',()=>{track.scrollLeft=ativo*track.clientWidth;ajustar();});
+  marcar();return true;
+}
+function sync45(){
+  if(!montar())return;
+  const on=TABS.includes(currentTab);car.hidden=!on;
+  marcar();ajustar();
+}
+if(typeof renderApp==='function'){
+  const ra=renderApp;
+  window.renderApp=function(){
+    if(TABS.includes(currentTab))isCalendarOpen=true; /* o calendário passa a ficar sempre disponível no cartão */
+    const r=ra.apply(this,arguments);
+    try{sync45();}catch(e){console.error('R45',e);}
+    return r;
+  };
+}
+try{sync45();}catch(e){console.error('R45',e);}
 })();
 </script>
 
