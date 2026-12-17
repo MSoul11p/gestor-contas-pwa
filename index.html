@@ -948,7 +948,7 @@ html.dark :is(#month-error10, #month-error-v10) {
   <script>
    window.PWASync=(()=>{
     const ID='602989015235-94opkho5rdfeh5lsck0e5efa38h7jh09.apps.googleusercontent.com';
-    const API='https://script.googleapis.com/v1/scripts/AKfycbwIrCCoXvjtOXaDeJcfIR2pZbDVnG0AJuqS_CyPgBrIV_6FuL4tL8Ppk0FwYFNUdsjd-w:run';
+    const API='https://script.googleapis.com/v1/scripts/AKfycbxBVk9Nm2TSl31AtAKmXHtv6G8mbWAzd2SX311iEKyVSgU6McrebEaOyCwwYC60WenrBg:run';
     const scopes=['https://www.googleapis.com/auth/script.scriptapp','https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/spreadsheets','https://www.googleapis.com/auth/userinfo.email']; // ALTERADO: + email, para o histórico
     let token='',expires=0,client,waiters=[],loadRequested=false,hasData=false;
     const el=id=>document.getElementById(id);
@@ -10380,14 +10380,14 @@ function render(){
     cmp+='<span class="'+(up?'r44-up':dn?'r44-down':'')+'">'+(up?'▲ +':dn?'▼ −':'＝ ')+fm+'% vs '+esc(MONTHS[pm])+' ('+eur(prev)+')</span>';}
   else cmp+='<span style="opacity:.7">sem mês anterior para comparar</span>';
   cmp+='</div>';
-  const L=proximos(w),tot=L.reduce((n,x)=>n+x.val,0),show=expand?L:L.slice(0,4);
+  const L=proximos(w),tot=L.reduce((n,x)=>n+x.val,0),show=L;
   let al='<div class="r44-sep"></div><div class="r44-h"><span>⏰ A vencer nos próximos 7 dias</span><span>'+(L.length?L.length+' · '+eur(tot):'')+'</span></div>';
   if(!L.length)al+='<div class="r44-ok">✅ Nada pendente a vencer. Tudo em dia!</div>';
-  else{show.forEach((x,k)=>{
+  else{al+='<div class="r44-list">';show.forEach((x,k)=>{
     const late=x.i<0,lab=late?'em atraso':x.i===0?'hoje':x.i===1?'amanhã':pad(x.d)+'/'+pad(x.m+1);
     al+='<div class="r44-row'+(k===0?' first':'')+'"><span class="r44-d '+(late?'late':x.i===0?'today':'')+'">'+lab+'</span><span class="r44-n">'+esc(x.a.name)+'</span><span class="r44-v">'+eur(x.val)+'</span>'
       +(x.y===y?'<button type="button" class="r44-pay" data-id="'+esc(x.a.id)+'" data-y="'+x.y+'" data-m="'+x.m+'">Pago</button>':'')+'</div>';});
-    if(L.length>4)al+='<button type="button" class="r44-link r44-more-btn">'+(expand?'Ver menos':'Ver mais '+(L.length-4))+'</button>';}
+    al+='</div>';}
   const html=cmp+al;
   if(html!==lastHtml){h.innerHTML=html;lastHtml=html;}
 }
@@ -10574,7 +10574,7 @@ const TABS=['geral','m','s'];
 let car=null,track=null,tabsEl=null,slides=[],ativo=0;
 function idx(){if(!track)return 0;if(car&&car.hasAttribute('data-solo'))return 2;return Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));}
 function marcar(){ativo=idx();if(!tabsEl)return;[...tabsEl.children].forEach((b,k)=>{b.classList.toggle('on',k===ativo);b.setAttribute('aria-selected',k===ativo?'true':'false');});}
-function ajustar(){if(!track)return;const s=slides[ativo],h=s?s.offsetHeight:0;track.style.height=h>0?h+'px':'';}
+function ajustar(){if(track)track.style.height='';}
 function montar(){
   if(car&&car.isConnected)return true;
   const k=$('kpi-panel'),d=$('calendar-drawer');if(!k||!d)return false;
@@ -10617,5 +10617,41 @@ try{sync45();}catch(e){console.error('R45',e);}
 })();
 </script>
 
+<style id="r46-css">
+/* R46 — cartão de altura regular (iguais em todas as páginas), grelha de 3 colunas em ecrãs largos e barra inferior centrada */
+#r45-car{--r45-h:330px}
+#r45-track{height:var(--r45-h)!important;transition:none}
+.r45-s{height:var(--r45-h);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.r45-s:last-child{display:flex;flex-direction:column;justify-content:center}
+#r45-car[data-solo] #r45-track{height:auto!important}
+#r45-car[data-solo] .r45-s{height:auto}
+#r45-car #r44-top{height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+#r45-car #r44-top[hidden]{display:none}
+.r44-cmp,.r44-sep,.r44-h,.r44-ok{flex:none}
+.r44-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#r45-car #calendar-drawer{padding:10px 12px!important}
+#r45-car #calendar-drawer>p{display:none}
+#r45-car #calendar-drawer>*+*{margin-top:8px!important}
+#r45-car #calendar-drawer>div:first-child{padding-bottom:6px}
+#r45-car #calendar-drawer h3{font-size:13px}
+#r45-car #calendar-grid-container{gap:4px}
+#r45-car #calendar-grid-container button{min-height:32px!important;padding:2px 4px!important;flex-direction:row!important;justify-content:center!important;gap:4px}
+#r45-car #kpi-panel{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+#r45-car #kpi-panel>.r44-kpi-total,#r45-car #kpi-panel>[data-r28-balance]{grid-column:1/-1!important}
+@media(min-width:700px) and (max-width:999px){#r45-car #kpi-panel{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:1000px){
+  #r45-car{--r45-h:360px}
+  #r45-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;overflow:visible;height:auto!important;scroll-snap-type:none}
+  #r45-car[data-solo] #r45-track{grid-template-columns:1fr}
+  .r45-s{flex:none}
+  #r45-tabs{display:none}
+}
+#glass-dock #btn-scroll-top{position:absolute!important;right:0!important;bottom:calc(100% + 10px)!important;left:auto!important;top:auto!important}
+@media(min-width:981px){#glass-dock #btn-scroll-top{right:auto!important;bottom:auto!important;left:calc(100% + 8px)!important;top:0!important}}
+@media(max-width:980px){
+  #glass-dock{justify-content:center!important}
+  #glass-dock nav{flex:0 1 auto!important}
+}
+</style>
 </body>
 </html>
