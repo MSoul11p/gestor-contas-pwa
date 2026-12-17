@@ -10450,6 +10450,7 @@ function menu(){
    ['share-2','📤','Extrato do mês',()=>{const x=$('r39-share');if(x)x.click();}],
    ['chart-column','📊','Resumo e gráficos',()=>{const x=$('r43-head')||$('r43-btn');if(x)x.click();}],
    ['download','💾','Backup (JSON)',()=>{const x=$('sync-backup');if(!x||x.disabled)toast('Ainda sem dados carregados para o backup.');else x.click();}],
+   ['circle-help','❓','Ajuda',()=>{const x=$('help-open26');if(x)x.click();}],
    ['refresh-cw','🔄','Atualizar do Sheets',()=>{const x=$('sync-read');if(!x||x.disabled)toast('Entra com Google para atualizar.');else x.click();}]
   ].forEach(([n,em,txt,fn])=>{const it=document.createElement('button');it.type='button';it.setAttribute('role','menuitem');
     const i=document.createElement('span');const t=document.createElement('span');t.textContent=txt;it.append(i,t);ico(i,n,em);
@@ -10683,5 +10684,68 @@ try{sync45();}catch(e){console.error('R45',e);}
 #r46-leg{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11px;font-weight:800}
 #r45-car[data-solo] #r46-prog{display:none}
 </style>
+<style id="r47-css">
+/* R47 — seletor de mês/ano junto dos botões Avisos/Calendário/Saldo; Ajuda passa para as Definições */
+#r45-bar{margin-top:8px}
+#r45-bar #r45-tabs{margin-top:0}
+#r47-per{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(78px,.55fr) auto;gap:6px;align-items:center;margin-top:8px;padding:6px;border-radius:20px;background:var(--glass);border:1px solid rgba(148,163,184,.4);box-sizing:border-box;width:100%}
+#r47-per[hidden]{display:none}
+#r47-per button,#r47-per select{min-height:40px;border-radius:14px;border:1px solid rgba(148,163,184,.45);font:inherit;font-weight:700;font-size:14px;padding:0 10px;box-sizing:border-box;cursor:pointer}
+#r47-per button{background:transparent;color:var(--ink,#12352f);min-width:40px}
+#r47-per select{width:100%;min-width:0;background:var(--surface,#fff);color:var(--ink,#12352f)}
+#r47-per #r47-ano{grid-column:1/-1;font-size:13px;font-weight:800}
+#r47-per #r47-ano[aria-pressed="true"]{background:#3b82f6;border-color:#3b82f6;color:#fff}
+@media(min-width:560px){#r47-per{grid-template-columns:auto minmax(0,1fr) minmax(90px,.5fr) auto auto}#r47-per #r47-ano{grid-column:auto;padding:0 14px}}
+body.r45-on #period27{display:none!important}
+#help-open26{display:none!important}
+#r47-help{display:block;width:100%;margin:10px 0 4px;min-height:44px}
+</style>
+<script id="r47">
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let per=null;
+function montar(){
+  const car=$('r45-car'),tabs=$('r45-tabs');if(!car||!tabs)return false;
+  if(per&&per.isConnected)return true;
+  let bar=$('r45-bar');
+  if(!bar){bar=document.createElement('div');bar.id='r45-bar';tabs.before(bar);bar.append(tabs);}
+  per=document.createElement('div');per.id='r47-per';per.setAttribute('role','group');per.setAttribute('aria-label','Período apresentado');
+  per.innerHTML='<button type="button" id="r47-prev" aria-label="Mês anterior">‹</button><select id="r47-m" aria-label="Mês"></select><select id="r47-y" aria-label="Ano"></select><button type="button" id="r47-next" aria-label="Mês seguinte">›</button><button type="button" id="r47-ano" aria-pressed="false">Visão do ano</button>';
+  bar.append(per);
+  /* os botões repetem o clique nos controlos originais (que ficam escondidos), por isso a lógica é a mesma */
+  per.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const q={'r47-prev':'#period27 button[aria-label="Mês anterior"]','r47-next':'#period27 button[aria-label="Mês seguinte"]','r47-ano':'#annual27'}[b.id];
+    const o=q&&document.querySelector(q);if(o)o.click();
+  });
+  [['r47-m','month-select'],['r47-y','year-select']].forEach(([mine,orig])=>{
+    $(mine).addEventListener('change',e=>{const o=$(orig);if(!o)return;o.value=e.target.value;o.dispatchEvent(new Event('change',{bubbles:true}));});
+  });
+  return true;
+}
+function sync(){
+  if(!montar())return;
+  const car=$('r45-car'),on=!!car&&!car.hidden;
+  document.body.classList.toggle('r45-on',on);
+  per.hidden=!on;if(!on)return;
+  const mo=$('month-select'),yo=$('year-select'),a=$('annual27'),m=$('r47-m'),y=$('r47-y'),b=$('r47-ano');
+  if(mo){if(m.innerHTML!==mo.innerHTML)m.innerHTML=mo.innerHTML;m.value=mo.value;}
+  if(yo){if(y.innerHTML!==yo.innerHTML)y.innerHTML=yo.innerHTML;y.value=yo.value;}
+  if(a){b.textContent=a.textContent;b.setAttribute('aria-pressed',a.getAttribute('aria-pressed')||'false');}
+}
+function ajudaNasDefinicoes(){
+  const p=document.querySelector('#settings-modal .settings-panel');if(!p||$('r47-help'))return;
+  const b=document.createElement('button');b.type='button';b.id='r47-help';b.textContent='❓ Ajuda do Gestor';
+  b.onclick=()=>{const c=$('settings-close');if(c)c.click();setTimeout(()=>{const h=$('help-open26');if(h)h.click();},150);};
+  const head=p.firstElementChild;
+  if(head)head.insertAdjacentElement('afterend',b);else p.prepend(b);
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#settings-open'))setTimeout(ajudaNasDefinicoes,0);},true);
+if(typeof renderApp==='function'){const ra=renderApp;window.renderApp=function(){const r=ra.apply(this,arguments);try{sync();}catch(e){console.error('R47',e);}return r;};}
+const tick=()=>{try{sync();ajudaNasDefinicoes();}catch(e){console.error('R47',e);}};
+tick();let n=0;const iv=setInterval(()=>{tick();if(++n>40)clearInterval(iv);},400);
+})();
+</script>
+
 </body>
 </html>
