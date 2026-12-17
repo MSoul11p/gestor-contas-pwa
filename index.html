@@ -1068,7 +1068,7 @@ html.dark :is(#month-error10, #month-error-v10) {
                     method:'POST',headers:{
                         Authorization:'Bearer '+token,'Content-Type':'application/json'
                     },body:JSON.stringify({
-                        function:name,parameters:args,devMode:true
+                        function:name,parameters:args,devMode:false
                     }),cache:'no-store',signal:controller.signal
                 });
             }
@@ -10571,7 +10571,7 @@ window.R44={entry,proximos,totalMes,dayOf,entrarOffline,host};
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const TABS=['geral','m','s'];
-let car=null,track=null,tabsEl=null,slides=[],ativo=0;
+let car=null,track=null,tabsEl=null,slides=[],ativo=0,prog=null;
 function idx(){if(!track)return 0;if(car&&car.hasAttribute('data-solo'))return 2;return Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));}
 function marcar(){ativo=idx();if(!tabsEl)return;[...tabsEl.children].forEach((b,k)=>{b.classList.toggle('on',k===ativo);b.setAttribute('aria-selected',k===ativo?'true':'false');});}
 function ajustar(){if(track)track.style.height='';}
@@ -10584,6 +10584,9 @@ function montar(){
   const s1=document.createElement('div'),s2=document.createElement('div'),s3=document.createElement('div');s1.className=s2.className=s3.className='r45-s';
   if(top)s1.append(top);s2.append(d);
   car.append(track);k.insertAdjacentElement('beforebegin',car);s3.append(k);
+  prog=document.createElement('div');prog.id='r46-prog';prog.hidden=true;
+  prog.innerHTML='<div id="r46-tit"></div><div id="r46-bar" role="img"><i class="r46-p"></i><i class="r46-s"></i><i class="r46-x"></i></div><div id="r46-leg"><span></span><span></span><span></span></div>';
+  s3.append(prog);
   track.append(s1,s2,s3);slides=[s1,s2,s3];
   tabsEl=document.createElement('div');tabsEl.id='r45-tabs';tabsEl.setAttribute('role','tablist');
   ['⏰ Avisos','📅 Calendário','💰 Saldo'].forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.textContent=t;
@@ -10595,6 +10598,20 @@ function montar(){
   window.addEventListener('resize',()=>{track.scrollLeft=ativo*track.clientWidth;ajustar();});
   marcar();return true;
 }
+function num(id){const e=$(id);if(!e)return 0;const v=parseFloat(String(e.textContent).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'));return isFinite(v)?v:0;}
+function progresso(){
+  if(!prog)return;const k=$('kpi-panel');
+  const p=num('kpi-paid'),s=num('kpi-separated'),x=num('kpi-pending'),tot=p+s+x;
+  if(!k||k.dataset.r28Kind!=='budget'||!(tot>0)){prog.hidden=true;return;}
+  prog.hidden=false;
+  const pc=v=>Math.round(v/tot*100),a=pc(p),b=pc(s),c=Math.max(0,100-a-b);
+  const is=prog.querySelectorAll('#r46-bar i'),sp=prog.querySelectorAll('#r46-leg span');
+  is[0].style.width=a+'%';is[1].style.width=b+'%';is[2].style.width=c+'%';
+  $('r46-tit').textContent='Progresso '+(selectedMonthIdx==='all'?'do ano':'do mês');
+  sp[0].textContent='✅ Pago '+a+'%';sp[1].textContent='🟡 Separado '+b+'%';sp[2].textContent='❌ Por pagar '+c+'%';
+  sp[0].style.color='#10b981';sp[1].style.color='#f59e0b';sp[2].style.color='#f43f5e';
+  $('r46-bar').setAttribute('aria-label','Pago '+a+'%, separado '+b+'%, por pagar '+c+'%');
+}
 function sync45(){
   if(!montar())return;
   const full=TABS.includes(currentTab),solo=currentTab==='semperfif';
@@ -10602,7 +10619,7 @@ function sync45(){
   const era=car.hasAttribute('data-solo');
   if(solo&&!era){car.setAttribute('data-solo','');}
   else if(!solo&&era){car.removeAttribute('data-solo');track.scrollLeft=0;}
-  marcar();ajustar();
+  progresso();marcar();ajustar();
 }
 if(typeof renderApp==='function'){
   const ra=renderApp;
@@ -10619,7 +10636,7 @@ try{sync45();}catch(e){console.error('R45',e);}
 
 <style id="r46-css">
 /* R46 — cartão de altura regular (iguais em todas as páginas), grelha de 3 colunas em ecrãs largos e barra inferior centrada */
-#r45-car{--r45-h:330px}
+#r45-car{--r45-h:292px}
 #r45-track{height:var(--r45-h)!important;transition:none}
 .r45-s{height:var(--r45-h);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .r45-s:last-child{display:flex;flex-direction:column;justify-content:center}
@@ -10629,29 +10646,42 @@ try{sync45();}catch(e){console.error('R45',e);}
 #r45-car #r44-top[hidden]{display:none}
 .r44-cmp,.r44-sep,.r44-h,.r44-ok{flex:none}
 .r44-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#r45-car #calendar-drawer{padding:10px 12px!important}
+#r45-car #calendar-drawer{padding:8px 10px!important}
 #r45-car #calendar-drawer>p{display:none}
-#r45-car #calendar-drawer>*+*{margin-top:8px!important}
+#r45-car #calendar-drawer>*+*{margin-top:6px!important}
 #r45-car #calendar-drawer>div:first-child{padding-bottom:6px}
-#r45-car #calendar-drawer h3{font-size:13px}
-#r45-car #calendar-grid-container{gap:4px}
-#r45-car #calendar-grid-container button{min-height:32px!important;padding:2px 4px!important;flex-direction:row!important;justify-content:center!important;gap:4px}
-#r45-car #kpi-panel{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+#r45-car #calendar-drawer h3{font-size:12px}
+#r45-car #calendar-grid-container{gap:3px}
+#r45-car #calendar-grid-container>div{padding-bottom:0!important;font-size:10px!important}
+#r45-car #calendar-grid-container button{min-height:28px!important;padding:1px 3px!important;flex-direction:row!important;justify-content:center!important;gap:3px;font-size:11px}
+#r45-car #kpi-panel{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+#r45-car #kpi-panel>div{padding:8px 10px!important;border-radius:16px!important}
+#r45-car #kpi-panel>div>div:first-child span:last-child{display:none}
+#r45-car #kpi-panel>div>div:first-child span:first-child{font-size:10px;line-height:1.2}
+#r45-car #kpi-panel>div>div:nth-child(2){font-size:clamp(16px,4.8vw,22px)!important;line-height:1.15;margin-block:3px 1px!important}
+#r45-car #kpi-panel p{font-size:10px;line-height:1.25;margin:0}
+#r45-car #kpi-panel>div:not(.r44-kpi-total) p{display:none}
+#r45-car #kpi-panel>.r44-kpi-total>div:nth-child(2){font-size:clamp(24px,7vw,30px)!important}
 #r45-car #kpi-panel>.r44-kpi-total,#r45-car #kpi-panel>[data-r28-balance]{grid-column:1/-1!important}
-@media(min-width:700px) and (max-width:999px){#r45-car #kpi-panel{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(min-width:1000px){
-  #r45-car{--r45-h:360px}
+  #r45-car{--r45-h:300px}
   #r45-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;overflow:visible;height:auto!important;scroll-snap-type:none}
   #r45-car[data-solo] #r45-track{grid-template-columns:1fr}
   .r45-s{flex:none}
   #r45-tabs{display:none}
 }
-#glass-dock #btn-scroll-top{position:absolute!important;right:0!important;bottom:calc(100% + 10px)!important;left:auto!important;top:auto!important}
-@media(min-width:981px){#glass-dock #btn-scroll-top{right:auto!important;bottom:auto!important;left:calc(100% + 8px)!important;top:0!important}}
 @media(max-width:980px){
   #glass-dock{justify-content:center!important}
   #glass-dock nav{flex:0 1 auto!important}
 }
+#r46-prog{margin-top:12px;padding:0 2px}
+#r46-prog[hidden]{display:none}
+#r46-tit{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;opacity:.75;margin-bottom:6px}
+#r46-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.3)}
+#r46-bar i{display:block;height:100%;transition:width .4s ease}
+#r46-bar .r46-p{background:#10b981}#r46-bar .r46-s{background:#f59e0b}#r46-bar .r46-x{background:#f43f5e}
+#r46-leg{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11px;font-weight:800}
+#r45-car[data-solo] #r46-prog{display:none}
 </style>
 </body>
 </html>
