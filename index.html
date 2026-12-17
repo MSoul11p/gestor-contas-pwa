@@ -1068,7 +1068,7 @@ html.dark :is(#month-error10, #month-error-v10) {
                     method:'POST',headers:{
                         Authorization:'Bearer '+token,'Content-Type':'application/json'
                     },body:JSON.stringify({
-                        function:name,parameters:args,devMode:false
+                        function:name,parameters:args,devMode:true
                     }),cache:'no-store',signal:controller.signal
                 });
             }
