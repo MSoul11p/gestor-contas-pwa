@@ -1,4 +1,4 @@
-/* Fase 2 (passos 1 e 2): categorias separadas, cantos arredondados, botao de minimizar e cartao A vencer. */
+/* Fase 2 (passos 1 a 3): categorias separadas, cantos arredondados, botao de minimizar, cartao A vencer e zona do valor em barra. */
 
 /* Zona da lista: linhas ligeiramente separadas */
 table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!important}
@@ -30,3 +30,15 @@ table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!
 #r44-top .r44-row.vd-extra{display:none!important}
 #r44-top .vd-ver{display:block;width:100%;margin-top:8px;min-height:44px;border-radius:999px;background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--ink);border:1px solid var(--vd-edge);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
 #r44-top .r44-pay{border:0!important;border-radius:999px!important;background:var(--vd-paid-bg)!important;color:var(--vd-paid)!important;font-weight:700;min-height:40px;padding:0 16px}
+
+/* Zona do valor: a capsula passa a barra (so na vista de um mes) */
+#table-body tr.compact12>td:has(.capsula12),#table-body tr.compact12>td:has(.pill13){padding:4px 6px!important}
+#table-body tr.compact12 :is(.capsula12,.pill13){display:flex!important;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:6px 14px!important;border-radius:18px!important;white-space:nowrap}
+#table-body tr.compact12 :is(.capsula12,.pill13)>button:is(.status-pending,.status-separated,.status-paid){flex:1 1 auto;width:auto!important;text-align:left;justify-content:flex-start}
+#table-body tr.compact12 :is(.capsula12,.pill13)>:is(.dia12,span:last-child){margin-left:auto}
+@media (max-width:767px){
+#table-body tr.compact12>td:has(.capsula12),#table-body tr.compact12>td:has(.pill13){width:100%}
+}
+@media (min-width:768px){
+#table-body tr.compact12 :is(.capsula12,.pill13){max-width:380px}
+}
