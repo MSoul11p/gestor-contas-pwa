@@ -17,3 +17,35 @@ header > div{flex-wrap:wrap!important}
 #menu-def h3{font-size:13px;font-weight:700;margin:16px 6px 6px;opacity:.75}
 .menu-grupo{display:flex;flex-direction:column;gap:2px;border-radius:22px;overflow:hidden}
 .menu-linha{display:flex;gap:14px;align-items:center;min-height:56px;padding:0 18px;text-align:left;background:#94a3b826;color:inherit;font-weight:600}
+
+/* NOVO — Menu flutuante inferior (telemóvel): todas as abas sem deslizar */
+@media (max-width:639px){
+  nav.m3-dock-container{min-width:0;max-width:100%}
+  nav.m3-dock-container > div{overflow:visible!important;justify-content:space-between!important;gap:2px!important}
+  nav.m3-dock-container .nav-tab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 8px!important}
+  nav.m3-dock-container .nav-tab-btn.active{min-width:0;flex:0 1 auto;padding:0 12px!important}
+  nav.m3-dock-container .menu-logo{font-size:20px;line-height:1;flex:none}
+  nav.m3-dock-container img.menu-logo{width:24px;height:24px;object-fit:contain}
+  nav.m3-dock-container .nav-tab-btn:not(.active) .menu-nome{display:none}
+  nav.m3-dock-container .nav-tab-btn.active .menu-nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+}
+
+/* NOVO — Ajuda repetida dentro de Aparência: fica só no menu ⚙️ */
+#settings-modal #r47-help{display:none!important}
+
+/* NOVO — Submenus das definições com o mesmo estilo (Pixel) do menu ⚙️ */
+#settings-modal .settings-panel,#help26 .settings-panel,#r39-dlg .settings-panel,#r39-ask .settings-panel,#r42-dlg .settings-panel,#r43-ov>div,.r44-card{border-radius:28px!important;background:var(--surface)!important;color:var(--ink)!important;padding:18px!important;border:0!important}
+:is(#settings-modal,#help26,#r39-dlg,#r39-ask,#r42-dlg) h2{font-size:22px;font-weight:800}
+:is(#settings-modal,#help26) .settings-panel .r40-h{font-size:13px!important;font-weight:700!important;text-transform:none!important;margin:16px 6px 6px!important}
+:is(#settings-modal,#help26) .settings-panel>details{margin:0 0 2px!important;padding:0 18px!important;border:0!important;border-radius:6px!important;background:#94a3b826!important;box-shadow:none!important}
+:is(#settings-modal,#help26) .settings-panel>.r40-h+details{border-top-left-radius:22px!important;border-top-right-radius:22px!important}
+:is(#settings-modal,#help26) .settings-panel>details:is(:last-of-type,:has(+.r40-h)){border-bottom-left-radius:22px!important;border-bottom-right-radius:22px!important}
+:is(#settings-modal,#help26) .settings-panel>details>summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;cursor:pointer;list-style:none}
+:is(#settings-modal,#help26) .settings-panel>details>summary::-webkit-details-marker{display:none}
+:is(#settings-modal,#help26) .settings-panel>details>summary::after{content:"›";font-size:22px;opacity:.6}
+:is(#settings-modal,#help26) .settings-panel>details[open]>summary::after{transform:rotate(90deg)}
+:is(#settings-modal,#help26) .settings-panel>details[open]{padding-bottom:14px!important}
+:is(#settings-modal,#help26,#r39-dlg,#r39-ask,#r42-dlg,.r44-card) :is(input:not([type=checkbox]):not([type=radio]),select){min-height:48px;border-radius:14px!important}
+:is(#settings-modal,#help26,#r39-dlg,#r39-ask,#r42-dlg,#r43-ov,.r44-card) button{min-height:44px;border-radius:999px!important}
+#r40-search{border-radius:999px!important;padding:0 18px!important}
+#settings-modal #r40-search{width:100%;box-sizing:border-box}

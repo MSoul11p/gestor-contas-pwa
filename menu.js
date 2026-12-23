@@ -42,3 +42,26 @@ function montar(){
 }
 let n=0;const t=setInterval(()=>{if(montar()||++n>40)clearInterval(t);},250);
 })();
+
+// NOVO — Menu flutuante inferior: separa o logo do nome em cada aba (o CSS mostra o nome só na aba ativa).
+(()=>{'use strict';
+function separar(btn){
+  if(btn.querySelector(':scope > .menu-nome'))return;
+  const span=(classe,texto)=>Object.assign(document.createElement('span'),{className:classe,textContent:texto});
+  if(btn.firstElementChild){ // logo escolhido nas definições (imagem ou texto) + nome
+    btn.firstElementChild.classList.add('menu-logo');
+    const nome=span('menu-nome',[...btn.childNodes].slice(1).map(n=>n.textContent).join(''));
+    btn.replaceChildren(btn.firstElementChild,nome);
+  }else{ // emoji original + nome
+    const m=btn.textContent.match(/^\s*(\S+)(\s+[\s\S]*?)\s*$/);
+    if(!m)return;
+    btn.replaceChildren(span('menu-logo',m[1]),span('menu-nome',m[2]));
+  }
+  btn.title=btn.ariaLabel=btn.querySelector('.menu-nome').textContent.trim();
+}
+const nav=document.querySelector('nav.m3-dock-container');
+if(!nav)return;
+const tratar=()=>nav.querySelectorAll('.nav-tab-btn').forEach(separar);
+new MutationObserver(tratar).observe(nav,{childList:true,subtree:true});
+tratar();
+})();
