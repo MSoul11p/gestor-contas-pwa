@@ -1,4 +1,4 @@
-/* Fase 2 (passos 1 a 4): categorias separadas, cantos arredondados, botao de minimizar, cartao A vencer, zona do valor em barra, cor e animacao da linha por estado e nota em folha deslizante. */
+/* Fase 2 (passos 1 a 5): categorias separadas, cantos arredondados, botao de minimizar, cartao A vencer, valor sem capsula, cor e animacao da linha por estado (Pago na cor de cada vista) e nota em folha deslizante. */
 
 /* Zona da lista: linhas ligeiramente separadas */
 table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!important}
@@ -31,10 +31,11 @@ table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!
 #r44-top .vd-ver{display:block;width:100%;margin-top:8px;min-height:44px;border-radius:999px;background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--ink);border:1px solid var(--vd-edge);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
 #r44-top .r44-pay{border:0!important;border-radius:999px!important;background:var(--vd-paid-bg)!important;color:var(--vd-paid)!important;font-weight:700;min-height:40px;padding:0 16px}
 
-/* Zona do valor: a capsula passa a barra (so na vista de um mes) */
+/* Zona do valor: sem capsula; o valor, o lapis, as notas e o dia ficam soltos na linha (so na vista de um mes) */
 #table-body tr.compact12>td:has(.capsula12),#table-body tr.compact12>td:has(.pill13){padding:4px 6px!important}
-#table-body tr.compact12 :is(.capsula12,.pill13){display:flex!important;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:6px 14px!important;border-radius:18px!important;white-space:nowrap}
-#table-body tr.compact12 :is(.capsula12,.pill13)>button:is(.status-pending,.status-separated,.status-paid){flex:1 1 auto;width:auto!important;text-align:left;justify-content:flex-start}
+html body #table-body tr.compact12 :is(.capsula12,.pill13){display:flex!important;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:48px;padding:4px 6px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;white-space:nowrap}
+html body #table-body tr.compact12 :is(.capsula12,.pill13) :is(button,span,strong,i,svg){color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;opacity:1!important}
+html body #table-body tr.compact12 :is(.capsula12,.pill13)>button:is(.status-pending,.status-separated,.status-paid){flex:1 1 auto;width:auto!important;text-align:left;justify-content:flex-start;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 #table-body tr.compact12 :is(.capsula12,.pill13)>:is(.dia12,span:last-child){margin-left:auto}
 @media (max-width:767px){
 #table-body tr.compact12>td:has(.capsula12),#table-body tr.compact12>td:has(.pill13){width:100%}
@@ -43,13 +44,23 @@ table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!
 #table-body tr.compact12 :is(.capsula12,.pill13){max-width:380px}
 }
 
+/* Cor do estado Pago em cada vista: Geral roxo, M azul, S rosa, Semperfif vermelho forte */
+body.theme-geral{--vd-pago-bg:#e5d3fb;--vd-pago-onda:rgba(126,34,206,.5)}
+html.dark body.theme-geral{--vd-pago-bg:#43236b}
+body.theme-m{--vd-pago-bg:#cfe0ff;--vd-pago-onda:rgba(37,99,235,.5)}
+html.dark body.theme-m{--vd-pago-bg:#1e3a6e}
+body.theme-s{--vd-pago-bg:#ffd0e5;--vd-pago-onda:rgba(236,72,153,.5)}
+html.dark body.theme-s{--vd-pago-bg:#6b1f45}
+body.theme-semperfif{--vd-pago-bg:#e57373;--vd-pago-onda:rgba(153,27,27,.55)}
+html.dark body.theme-semperfif{--vd-pago-bg:#8b2222}
+
 /* Cor da linha pelo estado (so na vista de um mes) */
 html body #table-body tr.vd-e0>td{background-color:color-mix(in srgb,var(--surface) 45%,var(--vd-pend-bg))!important}
 html body #table-body tr.vd-e1>td{background-color:color-mix(in srgb,var(--surface) 45%,var(--vd-sep-bg))!important}
-html body #table-body tr.vd-e2>td{background-color:color-mix(in srgb,var(--surface) 45%,var(--vd-paid-bg))!important}
+html body #table-body tr.vd-e2>td{background-color:color-mix(in srgb,var(--surface) 45%,var(--vd-pago-bg,var(--vd-paid-bg)))!important}
 #table-body tr.vd-e0{--vd-onda:rgba(255,138,128,.6)}
 #table-body tr.vd-e1{--vd-onda:rgba(255,213,79,.6)}
-#table-body tr.vd-e2{--vd-onda:rgba(102,217,160,.6)}
+#table-body tr.vd-e2{--vd-onda:var(--vd-pago-onda,rgba(102,217,160,.6))}
 
 /* Animacao da linha ao mudar de estado: salto suave e onda de cor da esquerda para a direita */
 #table-body tr.vd-pulso{animation:vd-salto .55s cubic-bezier(.34,1.56,.64,1)}
