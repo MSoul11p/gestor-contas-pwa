@@ -14,3 +14,6 @@ function vigiar(){const p=document.querySelector('#settings-modal .settings-pane
 function iniciar(){observar();let n=0;const t=setInterval(()=>{if(vigiar()||++n>40)clearInterval(t);},250);document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#settings-open,#menu-def .menu-linha'))[150,500,1200].forEach(x=>setTimeout(vigiar,x));});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
 })();
+
+// Fase 2: carrega a lista com categorias que minimizam.
+(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='lista.css';document.head.append(l);const s=document.createElement('script');s.src='lista.js';document.head.append(s);})();

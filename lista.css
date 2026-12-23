@@ -1,0 +1,7 @@
+/* Fase 2, passo 1: categorias que minimizam. */
+#table-body tr.vd-grupo>td{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#table-body tr.vd-grupo>td:focus-visible{outline:2px solid #7e22ce;outline-offset:-2px}
+#table-body tr.vd-grupo .vd-chev{float:right;margin-left:10px;font-size:18px;line-height:1;transition:transform .25s}
+#table-body tr.vd-grupo.vd-fechada .vd-chev{transform:rotate(-90deg)}
+#table-body tr.vd-grupo .vd-total{float:right;font-weight:700;letter-spacing:0;text-transform:none;font-size:13px}
+#table-body tr.vd-oculta{display:none!important}
