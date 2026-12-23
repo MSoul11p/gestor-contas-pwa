@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap');
+/* Fase 1: vidro fosco leve, Google Sans, chips pastel. Nao altera sons nem animacoes. */
+:root{--vd-blur:blur(18px) saturate(150%);--vd-edge:rgba(255,255,255,.55);--vd-b1:#bfe3d0;--vd-b2:#d9d0f5;--vd-b3:#ffe2c6;--vd-pend-bg:#ffdad6;--vd-pend:#8c1d18;--vd-sep-bg:#fdeab3;--vd-sep:#6b4e00;--vd-paid-bg:#c8efd4;--vd-paid:#0b5d33}
+html.dark{--vd-edge:rgba(255,255,255,.12);--vd-b1:#1d5a40;--vd-b2:#33285a;--vd-b3:#5a3a1c;--vd-pend-bg:#5a1f1c;--vd-pend:#ffb4ab;--vd-sep-bg:#4d3d0a;--vd-sep:#f7d96c;--vd-paid-bg:#14452b;--vd-paid:#a8f0c3}
+body,button,input,select,textarea{font-family:'Google Sans Flex','Google Sans','Plus Jakarta Sans',system-ui,sans-serif}
+.cartoon-title{font-family:inherit!important;letter-spacing:0!important}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background:radial-gradient(420px 320px at 8% 6%,var(--vd-b1),transparent 70%),radial-gradient(380px 300px at 95% 38%,var(--vd-b2),transparent 70%),radial-gradient(420px 320px at 10% 85%,var(--vd-b3),transparent 70%)}
+
+/* Vidro nos cartoes e paineis */
+html:is(.dark,:not(.dark)) body :is(.card-bg,#kpi-panel>div,#r47-per,#menu-def,#settings-modal .settings-panel){background-color:color-mix(in srgb,var(--surface) 62%,transparent)!important;-webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur);border-color:var(--vd-edge)!important}
+html:is(.dark,:not(.dark)) body .card-bg{border-radius:24px!important}
+#menu-def::backdrop{background:#0006;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* Chips de estado pastel (os emojis e os sons mantem-se) */
+html:is(.dark,:not(.dark)) body :is(.status-pending,.status-separated,.status-paid){border:0!important;border-radius:999px!important;font-weight:700!important;text-shadow:none!important}
+html:is(.dark,:not(.dark)) body .status-pending{background:var(--vd-pend-bg)!important;color:var(--vd-pend)!important}
+html:is(.dark,:not(.dark)) body .status-separated{background:var(--vd-sep-bg)!important;color:var(--vd-sep)!important}
+html:is(.dark,:not(.dark)) body .status-paid{background:var(--vd-paid-bg)!important;color:var(--vd-paid)!important}
+
+/* Seletor de mes e ano */
+#r47-per{border:1px solid var(--vd-edge);border-radius:999px;padding:4px}
+#r47-per select{background:transparent!important;border:0!important;font-weight:700}
+#r47-per button{border-radius:999px!important}
+
+/* Definicoes: maiuscula inicial, grupos e tamanhos coerentes */
+#settings-modal .r40-h{text-transform:none!important;letter-spacing:0!important;font-size:13px;font-weight:700;margin:16px 6px 6px;opacity:.8}
+html:is(.dark,:not(.dark)) body #settings-modal .settings-panel details{margin:2px 0;padding:0 16px;border-radius:6px}
+html:is(.dark,:not(.dark)) body #settings-modal .settings-panel .r40-h+details{border-radius:22px 22px 6px 6px}
+html:is(.dark,:not(.dark)) body #settings-modal .settings-panel details:not(:has(+details)){border-radius:6px 6px 22px 22px}
+html:is(.dark,:not(.dark)) body #settings-modal .settings-panel .r40-h+details:not(:has(+details)){border-radius:22px}
+#menu-def .menu-linha{border-radius:6px}
+#menu-def .menu-grupo>:first-child{border-radius:22px 22px 6px 6px}
+#menu-def .menu-grupo>:last-child{border-radius:6px 6px 22px 22px}
+#menu-def .menu-grupo>:only-child{border-radius:22px}
