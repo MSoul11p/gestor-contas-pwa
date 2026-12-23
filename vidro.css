@@ -79,3 +79,21 @@ html body #r45-car #r45-track{display:grid!important;grid-template-columns:minma
 html body #r45-car #r45-track>.r45-s{width:auto!important}
 html body #r45-car[data-solo] #r45-track{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Fase 3 passo 2b: correcoes (alturas minimas antigas, lista A vencer cortada, cartao duplicado) */
+html body #r45-car #r45-track,html body #r45-car #r45-track>.r45-s,html body #r45-car #calendar-drawer{min-height:0!important;aspect-ratio:auto!important}
+html body #r45-car #r45-track>.r45-s,html body #r45-car #calendar-drawer{height:auto!important}
+html body #r45-car #r45-track>.r45-s:nth-child(1){background:transparent!important;border:0!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body #r45-car #r44-top{height:auto!important;max-height:none!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+html body #r45-car #r44-top :is(.r44-list,.r44-alerts){height:auto!important;max-height:none!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+html body #r45-car #r44-top::before,html body #r45-car #r44-top::after{display:none!important}
+
+/* Fase 3 passo 2b: seletor de mes e ano bem visivel */
+html body #r45-car #r45-bar{width:100%;position:static}
+html body #r45-car #r47-per{display:flex;align-items:center;gap:6px;width:100%;max-width:560px;box-sizing:border-box;padding:8px 10px;border-radius:999px;border:1.5px solid color-mix(in srgb,#7e22ce 35%,transparent)!important;box-shadow:0 6px 18px rgba(80,40,140,.16)}
+html body #r45-car #r47-per[hidden]{display:none!important}
+html body #r45-car #r47-per select{flex:1 1 0;min-width:0;min-height:44px;font-size:17px!important;font-weight:800;text-align:center;text-align-last:center;color:var(--ink)}
+html body #r45-car #r47-per>button{flex:0 0 auto;min-width:44px;min-height:44px;border-radius:50%!important;font-size:22px;font-weight:800;color:var(--ink);background:color-mix(in srgb,#7e22ce 14%,var(--surface))!important;border:0!important}
+html body #r45-car #r47-per #r47-ano{border-radius:999px!important;padding:0 14px;font-size:13px;white-space:nowrap}
+html body #r45-car #r47-per #r47-ano[aria-pressed="true"]{background:#7e22ce!important;color:#fff!important}
+@media (max-width:560px){html body #r45-car #r47-per{flex-wrap:wrap;border-radius:28px}html body #r45-car #r47-per #r47-ano{flex:1 1 100%}}
