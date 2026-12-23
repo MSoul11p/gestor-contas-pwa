@@ -32,3 +32,14 @@ html:is(.dark,:not(.dark)) body #settings-modal .settings-panel .r40-h+details:n
 #menu-def .menu-grupo>:first-child{border-radius:22px 22px 6px 6px}
 #menu-def .menu-grupo>:last-child{border-radius:6px 6px 22px 22px}
 #menu-def .menu-grupo>:only-child{border-radius:22px}
+
+/* Menu flutuante: nomes (PC: todas as abas; telemovel: so a aba atual) */
+@media (min-width:768px){
+html body #glass-dock .aba-nome{display:inline!important;font-weight:600;font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #glass-dock .nav-tab-btn,html body #glass-dock .nav-tab-btn.active{flex:0 0 auto;width:auto;min-width:0;padding:0 16px 0 10px!important;gap:8px}
+}
+@media (max-width:767px){
+html body #glass-dock .nav-tab-btn.active .aba-nome{display:inline!important;font-weight:700;font-size:13px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #glass-dock .nav-tab-btn{flex:0 1 46px;width:auto;min-width:40px}
+html body #glass-dock .nav-tab-btn.active{flex:0 0 auto;width:auto;padding:0 14px 0 8px!important;gap:6px}
+}
