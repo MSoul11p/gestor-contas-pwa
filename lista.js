@@ -1,4 +1,4 @@
-// Fase 2 (passos 1 a 4): categorias que minimizam, A vencer com Ver todas, cor e animacao da linha por estado e nota em folha deslizante. Nao altera valores nem sons.
+// Fase 2 (passos 1 a 4) e Fase 3 passo 2: categorias que minimizam, A vencer com Ver todas, cor e animacao da linha por estado, nota em folha deslizante e calendario recolhivel no telemovel. Nao altera valores nem sons.
 (()=>{'use strict';
 const CHAVE='vd-colapsadas';
 let fechadas;try{fechadas=new Set(JSON.parse(localStorage.getItem(CHAVE)||'[]'));}catch(e){fechadas=new Set();}
@@ -62,7 +62,9 @@ function decorar(){
 function alternar(tr){const id=tr.dataset.vdId;if(fechadas.has(id))fechadas.delete(id);else fechadas.add(id);guardar();decorar();}
 document.addEventListener('click',e=>{
   const td=e.target.closest&&e.target.closest('#table-body tr.vd-grupo>td');if(td){alternar(td.parentElement);return;}
-  const v=e.target.closest&&e.target.closest('.vd-ver');if(v){todas=!todas;avisos();}
+  const v=e.target.closest&&e.target.closest('.vd-ver');if(v){todas=!todas;avisos();return;}
+  const ch=e.target.closest&&e.target.closest('#calendar-drawer>div:first-child');
+  if(ch&&!matchMedia('(min-width:900px)').matches){const sl=ch.closest('.r45-s');if(sl)sl.classList.toggle('vd-aberto');}
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const td=e.target.closest&&e.target.closest('#table-body tr.vd-grupo>td');if(!td)return;e.preventDefault();alternar(td.parentElement);});
 let tmr=0;

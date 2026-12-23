@@ -51,3 +51,31 @@ header:has(#header-icon-badge)>div>div:has(#header-icon-badge)>*{margin:0!import
 header:has(#header-icon-badge) #header-icon-badge{width:64px;height:64px;display:grid;place-items:center;padding:0!important;line-height:1;font-size:34px;border-radius:22px!important}
 header:has(#header-icon-badge) :is(#header-app-title,#current-tab-subtitle){text-align:center}
 header:has(#header-icon-badge)>div>div:not(:has(#header-icon-badge)){justify-content:center}
+
+/* Fase 3 passo 2: topo empilhado no telemovel (Saldo, Avisos, Calendario) e em 3 colunas no PC */
+html body #r45-car{display:flex!important;flex-direction:column;gap:12px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body #r45-car[hidden]{display:none!important}
+html body #r45-car #r45-tabs{display:none!important}
+html body #r45-car #r45-bar{order:-1;display:flex;justify-content:center}
+html body #r45-car #r45-track{display:flex!important;flex-direction:column;gap:12px;overflow:visible!important;scroll-snap-type:none!important;height:auto!important;width:100%}
+html body #r45-car #r45-track>.r45-s{flex:0 0 auto!important;width:100%!important;max-width:100%!important;min-width:0;overflow:visible!important;scroll-snap-align:none!important;background:color-mix(in srgb,var(--surface) 62%,transparent)!important;-webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur);border:1px solid var(--vd-edge)!important;border-radius:28px!important;padding:14px!important;box-sizing:border-box}
+html body #r45-car #r45-track>.r45-s:nth-child(3){order:1}
+html body #r45-car #r45-track>.r45-s:nth-child(1){order:2}
+html body #r45-car #r45-track>.r45-s:nth-child(2){order:3}
+html body #r45-car[data-solo] #r45-track>.r45-s:nth-child(-n+2){display:none!important}
+html body #r45-car #calendar-drawer{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body #r45-car #calendar-drawer>:first-child button{display:none!important}
+html body #r45-car #kpi-panel{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px;margin:0 0 10px!important}
+html body #r45-car #kpi-panel[data-r28-kind="budget"]>[data-r28-balance]{grid-column:1/-1!important}
+html body #r45-car #kpi-panel>[data-r28-balance]>div:nth-child(2){font-size:clamp(32px,9vw,46px)!important}
+@media (max-width:899px){
+html body #r45-car #calendar-drawer>:first-child{cursor:pointer;border:0!important;padding-bottom:0!important}
+html body #r45-car #calendar-drawer>:first-child::after{content:'\203A';font-size:24px;line-height:1;transform:rotate(90deg);transition:transform .25s}
+html body #r45-car #r45-track>.r45-s.vd-aberto #calendar-drawer>:first-child::after{transform:rotate(-90deg)}
+html body #r45-car #r45-track>.r45-s:nth-child(2):not(.vd-aberto) #calendar-drawer>:not(:first-child){display:none!important}
+}
+@media (min-width:900px){
+html body #r45-car #r45-track{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+html body #r45-car #r45-track>.r45-s{width:auto!important}
+html body #r45-car[data-solo] #r45-track{grid-template-columns:minmax(0,1fr)}
+}
