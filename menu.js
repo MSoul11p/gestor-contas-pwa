@@ -43,25 +43,28 @@ function montar(){
 let n=0;const t=setInterval(()=>{if(montar()||++n>40)clearInterval(t);},250);
 })();
 
-// NOVO — Menu flutuante inferior: separa o logo do nome em cada aba (o CSS mostra o nome só na aba ativa).
+// NOVO: barra de baixo só com logos, e ícones coloridos nos submenus.
 (()=>{'use strict';
-function separar(btn){
-  if(btn.querySelector(':scope > .menu-nome'))return;
-  const span=(classe,texto)=>Object.assign(document.createElement('span'),{className:classe,textContent:texto});
-  if(btn.firstElementChild){ // logo escolhido nas definições (imagem ou texto) + nome
-    btn.firstElementChild.classList.add('menu-logo');
-    const nome=span('menu-nome',[...btn.childNodes].slice(1).map(n=>n.textContent).join(''));
-    btn.replaceChildren(btn.firstElementChild,nome);
-  }else{ // emoji original + nome
-    const m=btn.textContent.match(/^\s*(\S+)(\s+[\s\S]*?)\s*$/);
-    if(!m)return;
-    btn.replaceChildren(span('menu-logo',m[1]),span('menu-nome',m[2]));
-  }
-  btn.title=btn.ariaLabel=btn.querySelector('.menu-nome').textContent.trim();
+function logos(){
+  document.querySelectorAll('#glass-dock .nav-tab-btn').forEach(b=>{
+    if(b.querySelector('.aba-nome'))return;
+    const texto=b.textContent.trim();let logo=b.firstElementChild,nome;
+    if(logo)nome=b.textContent.slice(logo.textContent.length);
+    else{const i=texto.indexOf(' ');if(i<0)return;logo=Object.assign(document.createElement('span'),{textContent:texto.slice(0,i)});nome=texto.slice(i);}
+    logo.classList.add('aba-logo');
+    b.title=nome.trim();b.setAttribute('aria-label',nome.trim());
+    b.replaceChildren(logo,Object.assign(document.createElement('span'),{className:'aba-nome',textContent:nome}));
+  });
 }
-const nav=document.querySelector('nav.m3-dock-container');
-if(!nav)return;
-const tratar=()=>nav.querySelectorAll('.nav-tab-btn').forEach(separar);
-new MutationObserver(tratar).observe(nav,{childList:true,subtree:true});
-tratar();
+function icones(){
+  document.querySelectorAll('#settings-modal summary:not([data-icone])').forEach(s=>{
+    const n=s.firstChild;if(!n||n.nodeType!==3)return;
+    const m=n.textContent.trim().match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+    s.dataset.icone=m?m[1]:'⚙️';
+    if(m)n.textContent=n.textContent.trim().slice(m[0].length);
+  });
+}
+document.addEventListener('click',e=>{if(e.target.closest?.('#settings-open'))setTimeout(icones,100);});
+new MutationObserver(logos).observe(document.body,{childList:true,subtree:true});
+logos();
 })();

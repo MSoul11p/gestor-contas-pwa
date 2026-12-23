@@ -7018,10 +7018,7 @@ function linhasContas(tab,m){
 // Mesmo cálculo do «Saldo previsto» da app (Loja fora da Vista Geral; respeita valores editados e ganhos «+ Adicionar»).
 function ganhosMes(tab,m){
   try{
-    let c=window.customGainsCents36?customGainsCents36(m,false):0;
-    if(Number(selectedYear)<=2027){
-      (tab==='geral'?['m','s']:[tab]).forEach(k=>{c+=window.ganhosLegacy37?ganhosLegacy37(k,m):Math.round(Number(appData.ganhos[k]?.[m]||0)*100);});
-    }
+    let c=ganhosBaseCents(tab,m); // ver calculos.js
     c+=ganhosAdicionaisCents(appData.extraGains30,selectedYear,m,tab);
     return c/100;
   }catch(e){return 0;}

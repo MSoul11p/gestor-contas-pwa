@@ -109,10 +109,15 @@ function somaOrcamento(meses){
             if(!conta)continue;
             for(const [pessoa,v] of Object.entries(p))if(!who||pessoa===who)expense+=Math.round(Number(v||0)*100);
         }
-        income+=window.customGainsCents36?customGainsCents36(m,false):0;
-        if(Number(selectedYear)>2027)continue;
-        for(const k of currentTab==='geral'?['m','s']:[currentTab])
-            income+=window.ganhosLegacy37?ganhosLegacy37(k,m):Math.round(Number(appData.ganhos[k]?.[m]||0)*100);
+        income+=ganhosBaseCents(currentTab,m);
     }
     return {expense,income};
+}
+
+// Ganhos base de um mês em cêntimos (usado no Saldo previsto e no extrato).
+function ganhosBaseCents(tab,m){
+    let c=window.customGainsCents36?customGainsCents36(m,false):0;
+    if(Number(selectedYear)<=2027)for(const k of tab==='geral'?['m','s']:[tab])
+        c+=window.ganhosLegacy37?ganhosLegacy37(k,m):Math.round(Number(appData.ganhos[k]?.[m]||0)*100);
+    return c;
 }

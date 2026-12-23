@@ -27,3 +27,26 @@ header button[title="Alternar Tema Claro/Escuro"]{display:none!important}
 :is(#menu-barra,#r28-toolbar,#r28-modes,#r28-filters,#r45-tabs,#r45-car) button:active,#r28-add:active,#annual27:active,#r47-prev:active,#r47-next:active{border-radius:10px!important;transform:scale(.96)}
 :root[data-motion30=off] button{transition:none!important}
 @media (prefers-reduced-motion:reduce){button{transition:none!important}}
+
+/* NOVO: barra de baixo só com os logos */
+#glass-dock .aba-nome{display:none!important}
+#glass-dock .nav-tab-btn{flex:0 0 52px;width:52px;height:52px;min-width:0;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:26px!important}
+#glass-dock .nav-tab-btn.active{flex-basis:68px;width:68px;border-radius:18px!important}
+#glass-dock .aba-logo{font-size:24px;line-height:1}
+#glass-dock img.aba-logo,#glass-dock .aba-logo img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+
+/* NOVO: submenus ao estilo das Definições do Pixel, com cores */
+#r47-help{display:none!important}
+.menu-linha>span:first-child,#settings-modal summary[data-icone]::before{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:50%;background:var(--cor,#c2e7ff);font-size:19px}
+.menu-grupo>:nth-child(2),#settings-modal details:nth-of-type(5n+2){--cor:#c4eed0}
+.menu-grupo>:nth-child(3),#settings-modal details:nth-of-type(5n+3){--cor:#ffdcc0}
+#menu-def section:nth-of-type(2n) .menu-grupo>:first-child,#settings-modal details:nth-of-type(5n+4){--cor:#eaddff}
+#settings-modal details:nth-of-type(5n){--cor:#ffd8e4}
+#settings-modal summary[data-icone]{display:flex;align-items:center;gap:14px;min-height:56px;font-weight:700;list-style:none}
+#settings-modal summary[data-icone]::before{content:attr(data-icone)}
+#settings-modal summary::-webkit-details-marker{display:none}
+#settings-modal .settings-panel{border-radius:28px}
+#settings-modal details{margin:8px 0;padding:8px 16px;border:0;border-radius:24px;background:#94a3b826}
+:is(#settings-modal,#r30-dialog,#r36-dlg,#r38-dlg,#r39-dlg,#r42-dlg,#month-dialog10,#reader11) :is(select,input:not([type=checkbox],[type=radio],[type=color])){min-height:48px;border-radius:16px}
+:is(#settings-modal,#r30-dialog,#r36-dlg,#r38-dlg,#r39-dlg,#r42-dlg,#month-dialog10,#reader11) button{min-height:44px;border-radius:22px}
+:is(#r30-dialog,#r36-dlg,#r38-dlg,#r39-dlg,#r42-dlg,#month-dialog10,#reader11){border-radius:28px}
