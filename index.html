@@ -44,6 +44,7 @@
   <meta content="#5b21b6" name="theme-color"/>
   <link href="./icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
   
+  <script src="calculos.js"></script>
   <script>
    window.PWASync=(()=>{
     const ID='602989015235-94opkho5rdfeh5lsck0e5efa38h7jh09.apps.googleusercontent.com';
@@ -2040,17 +2041,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     handleWindowScroll();
     applyViewPrefs();
 });
-function shares(a) {
-    if(a.payer==='BOTH')return {
-        M:Number(a.amountM ?? a.amount/2),S:Number(a.amountS ?? a.amount/2)
-    };
-    if(a.payer==='CUSTOM')return {
-        M:Number(a.amountM||0),S:Number(a.amountS||0)
-    };
-    return {
-        [a.payer]:Number(a.amount||0)
-    };
-}
+/* shares: ver calculos.js */
 function migrateAnnualStates(a) {
     if(a.annualStatesVersion===1)return;
     a.personStates ||= {
@@ -2098,17 +2089,7 @@ cycleStatus=function(id,m) {
     if(isCalendarOpen)showCalendarDayDetails(a.day);
 };
 /* R41: saldos recalculados em cadeia (só linhas PAID descontam) + correção única de jan/mar 2026 do Carro, conforme a folha */
-function recalcCreditBalances(list){
-    if(!Array.isArray(list)||!list.length)return false;
-    let bal=Number((list.find(x=>x.status==='BEGINNING')||list[0]).balance)||0,changed=false;
-    list.forEach(r=>{
-        if(r.status==='BEGINNING')return;
-        if(r.status==='PAID'){const am=Number(r.amort ?? r.amortization);bal-=(Number.isFinite(am)&&am>0)?am:Number(r.installment||0);}
-        const nb=Math.round(bal*100)/100;
-        if(r.balance!==nb){r.balance=nb;changed=true;}
-    });
-    return changed;
-}
+/* recalcCreditBalances: ver calculos.js */
 function reconcileCreditsR41(){
     try{
         let changed=false;
@@ -2770,20 +2751,12 @@ playSoundForStatus=async function(status){
   </dialog>
   <script>
    // Atualização mensal: montantes separados dos estados e dos históricos.
-function keyMonth10(y,m){
-    return String(y)+':'+Number(m);
-}
-function parts10(a,m,y=selectedYear){
-    return {
-        ...(a.monthlyValues?.[keyMonth10(y,m)]?.shares??shares(a))
-    };
-}
+/* keyMonth10: ver calculos.js */
+/* parts10: ver calculos.js */
 function active10(a,m){
     return a.startMonth==null||m>=Number(a.startMonth);
 }
-function total10(a,m,y=selectedYear){
-    return Object.values(parts10(a,m,y)).reduce((n,x)=>n+Number(x||0),0);
-}
+/* total10: ver calculos.js */
 function eur10(n){
     return Number(n).toLocaleString('pt-PT',{
         minimumFractionDigits:2,maximumFractionDigits:2
@@ -2927,11 +2900,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    </button>
   </dialog>
   <script>
-   function serial11(v){
-    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(v||'')))return null;
-    const [y,m]=v.split('-').map(Number);
-    return y*12+m-1;
-}
+   /* serial11: ver calculos.js */
 function occurs11(a,y,m){
     // Uma exclusão tem prioridade sobre a recorrência, apenas neste período.
     if (a.excludedYears27?.[String(y)] === true || a.excludedMonths27?.[String(y) + ':' + Number(m)] === true) return false;
@@ -2943,14 +2912,8 @@ function occurs11(a,y,m){
     }
     return (Array.isArray(a.visibleYears)?a.visibleYears.map(String).includes(String(y)):Number(y)<=2027)&&(a.startMonth==null||Number(y)>(Number(a.startYear)||2026)||(Number(y)===(Number(a.startYear)||2026)&&Number(m)>=Number(a.startMonth)));
 }
-function parts11(a,y,m){
-    return {
-        ...(a.monthlyValues?.[String(y)+':'+Number(m)]?.shares??shares(a))
-    };
-}
-function total11(a,y,m){
-    return Object.values(parts11(a,y,m)).reduce((n,v)=>n+Number(v||0),0);
-}
+/* parts11: ver calculos.js */
+/* total11: ver calculos.js */
 function note11(a,y,m){
     return String(a.paymentNotes?.[String(y)+':'+Number(m)]??'');
 }
@@ -3151,23 +3114,7 @@ function number11(id){
     if(!String(raw).trim()||!Number.isFinite(n)||n<0)throw Error('Introduz valores válidos, iguais ou superiores a zero.');
     return Math.round(n*100)/100;
 }
-function split11(payer,total,m=0,s=0){
-    if(payer==='CUSTOM'){
-        if(Math.abs(m+s-total)>.005)throw Error('M + S tem de corresponder ao total.');
-        return {
-            M:m,S:s
-        };
-    }
-    if(payer==='BOTH'){
-        const cents=Math.round(total*100),half=Math.floor(cents/2);
-        return {
-            M:half/100,S:(cents-half)/100
-        };
-    }
-    return {
-        [payer]:total
-    };
-}
+/* split11: ver calculos.js */
 const openBefore11=openMonth10;
 openMonth10=function(id,m){
     openBefore11(id,m);
@@ -4978,7 +4925,7 @@ var ContasCore30 = (function () {
                 (month !== 'all' && Number(record.date.slice(5, 7)) - 1 !== Number(month))) return sum;
             const isSemperfif = record.owner === 'SEMPERFIF' || record.owner === 'semperfif';
             if (isSemperfif) {
-                return tab === 'semperfif' ? sum + Number(record.amount || 0) : sum;
+                return tab === 'semperfif' ? sum + cents(record.amount) : sum;
             }
             if (tab === 'semperfif') return sum;
             const parts = allocated(record.amount, record.owner);
@@ -7115,6 +7062,7 @@ function ganhosMes(tab,m){
     if(Number(selectedYear)<=2027){
       (tab==='geral'?['m','s']:[tab]).forEach(k=>{c+=window.ganhosLegacy37?ganhosLegacy37(k,m):Math.round(Number(appData.ganhos[k]?.[m]||0)*100);});
     }
+    c+=ganhosAdicionaisCents(appData.extraGains30,selectedYear,m,tab);
     return c/100;
   }catch(e){return 0;}
 }
