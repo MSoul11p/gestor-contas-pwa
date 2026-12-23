@@ -2141,18 +2141,8 @@ loadLocalStorageData=function(){
 const tableBeforeV8=renderStandardTable;
 renderStandardTable=function(){
     tableBeforeV8();
-    const totals={
-        PENDING:0,SEPARATED:0,PAID:0
-    },months=selectedMonthIdx==='all'?Array.from({
-        length:12
-    },(_,i)=>i):[Number(selectedMonthIdx)],who=currentTab==='m'?'M':currentTab==='s'?'S':null;
-    appData.accounts.filter(a=>currentTab==='geral'?a.scope!=='semperfif':currentTab==='semperfif'?a.payer==='SEMPERFIF':months.some(m=>Number(parts11(a,selectedYear,m)[who]||0)>0)).forEach(a=>months.forEach(m=>{
-        if(!occurs11(a,selectedYear,m))return;
-        const st=personStates(a,m);
-        Object.entries(parts11(a,selectedYear,m)).forEach(([w,n])=>{
-            if(!who||who===w)totals[st[w]||'PENDING']+=Number(n);
-        });
-    }));
+    const months=selectedMonthIdx==='all'?Array.from({length:12},(_,i)=>i):[Number(selectedMonthIdx)];
+    const totals=somaEstados(months); // ver calculos.js
     ['pending','separated','paid'].forEach(k=>document.getElementById('kpi-'+k).textContent=money11(totals[k.toUpperCase()]));
     document.getElementById('kpi-total').textContent=money11(Object.values(totals).reduce((n,x)=>n+x,0));
 };
@@ -4567,23 +4557,7 @@ function holidays13(y){
 
         /* Só lê montantes. Não chama personStates(), que migra/cria estados. */
         function forecast() {
-            let expense = 0;
-            let income = 0;
-            const who = ['m', 's'].includes(currentTab) ? currentTab.toUpperCase() : null;
-            for (const month of months()) {
-                for (const account of appData.accounts) {
-                    if (!belongs(account, month)) continue;
-                    for (const [person, value] of Object.entries(parts11(account, selectedYear, month))) {
-                        if (!who || person === who) expense += Math.round(Number(value || 0) * 100);
-                    }
-                }
-                // Compatibilidade explícita: a versão recebida partilha ganhos entre 2026/2027.
-                // Não copiar esses valores para anos novos nem alterar esse modelo silenciosamente.
-                income += (window.customGainsCents36 ? customGainsCents36(month, false) : 0); // ALTERADO: ganhos criados com + Adicionar; Loja fora da Vista Geral
-                if (Number(selectedYear) > 2027) continue;
-                const keys = currentTab === 'geral' ? ['m', 's'] : [currentTab]; // ALTERADO: sem Loja na Vista Geral
-                for (const key of keys) income += (window.ganhosLegacy37 ? ganhosLegacy37(key, month) : Math.round(Number(appData.ganhos[key]?.[month] || 0) * 100)); // ALTERADO: respeita valores editados (legacyGains31)
-            }
+            const { expense, income } = somaOrcamento(months()); // ver calculos.js
             return { expense, income, balance: income - expense };
         }
 
@@ -5211,21 +5185,7 @@ var ContasCore30 = (function () {
         if (!appData || tabs.includes(currentTab)) return;
         const months = selectedMonthIdx === 'all' ? Array.from({length:12},(_,i)=>i) : [Number(selectedMonthIdx)];
         const who = currentTab === 'm' ? 'M' : currentTab === 's' ? 'S' : null;
-        let expense = 0, base = 0;
-        months.forEach(month => {
-            appData.accounts.forEach(a => {
-                if (!occurs11(a,selectedYear,month)) return;
-                const belongs = currentTab === 'geral' ? a.scope !== 'semperfif' : currentTab === 'semperfif' ? a.payer === 'SEMPERFIF' :
-                    Number(parts11(a,selectedYear,month)[who] || 0) > 0;
-                if (!belongs) return;
-                Object.entries(parts11(a,selectedYear,month)).forEach(([person,n]) => { if (!who || person === who) expense += Math.round(Number(n || 0)*100); });
-            });
-            base += (window.customGainsCents36 ? customGainsCents36(month, false) : 0); // ALTERADO: ganhos criados com + Adicionar
-            if (Number(selectedYear) <= 2027) {
-                const people = currentTab === 'geral' ? ['m','s'] : [currentTab];
-                people.forEach(key => { base += (window.ganhosLegacy37 ? ganhosLegacy37(key, month) : Math.round(Number(appData.ganhos[key]?.[month] || 0)*100)); }); // ALTERADO: respeita valores editados (legacyGains31)
-            }
-        });
+        const { expense, income: base } = somaOrcamento(months); // ver calculos.js
         const extra = C.income(appData.extraGains30,selectedYear,selectedMonthIdx,currentTab), balance = base+extra-expense;
         $('kpi-total').textContent = (balance>0?'+ ':'')+euro(balance);
         $('kpi-total').dataset.negative = String(balance<0);

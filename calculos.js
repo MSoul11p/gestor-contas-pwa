@@ -83,3 +83,36 @@ function ganhosAdicionaisCents(registos,ano,mes,tab){
     return total+(tab==='m'?m:tab==='s'?s:m+s);
   },0);
 }
+
+// Por pagar, Separado e Pago do período (usa appData, currentTab e selectedYear).
+function somaEstados(meses){
+    const t={PENDING:0,SEPARATED:0,PAID:0},who=currentTab==='m'?'M':currentTab==='s'?'S':null;
+    appData.accounts.filter(a=>currentTab==='geral'?a.scope!=='semperfif':currentTab==='semperfif'?a.payer==='SEMPERFIF':meses.some(m=>Number(parts11(a,selectedYear,m)[who]||0)>0)).forEach(a=>meses.forEach(m=>{
+        if(!occurs11(a,selectedYear,m))return;
+        const st=personStates(a,m);
+        Object.entries(parts11(a,selectedYear,m)).forEach(([w,n])=>{
+            if(!who||who===w)t[st[w]||'PENDING']+=Number(n);
+        });
+    }));
+    return t;
+}
+
+// Base do Saldo previsto, em cêntimos: despesas e ganhos (sem os «ganhos adicionais»).
+function somaOrcamento(meses){
+    let expense=0,income=0;
+    const who=currentTab==='m'?'M':currentTab==='s'?'S':null;
+    for(const m of meses){
+        for(const a of appData.accounts){
+            if(!occurs11(a,selectedYear,m))continue;
+            const p=parts11(a,selectedYear,m);
+            const conta=currentTab==='geral'?a.scope!=='semperfif':currentTab==='semperfif'?a.payer==='SEMPERFIF':Number(p[who]||0)>0;
+            if(!conta)continue;
+            for(const [pessoa,v] of Object.entries(p))if(!who||pessoa===who)expense+=Math.round(Number(v||0)*100);
+        }
+        income+=window.customGainsCents36?customGainsCents36(m,false):0;
+        if(Number(selectedYear)>2027)continue;
+        for(const k of currentTab==='geral'?['m','s']:[currentTab])
+            income+=window.ganhosLegacy37?ganhosLegacy37(k,m):Math.round(Number(appData.ganhos[k]?.[m]||0)*100);
+    }
+    return {expense,income};
+}
