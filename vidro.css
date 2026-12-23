@@ -43,3 +43,11 @@ html body #glass-dock .nav-tab-btn.active .aba-nome{display:inline!important;fon
 html body #glass-dock .nav-tab-btn{flex:0 1 46px;width:auto;min-width:40px}
 html body #glass-dock .nav-tab-btn.active{flex:0 0 auto;width:auto;padding:0 14px 0 8px!important;gap:6px}
 }
+
+/* Fase 3 passo 1: logo e titulo ao centro do cabecalho (telemovel e PC) */
+header:has(#header-icon-badge)>div{flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:10px!important;text-align:center}
+header:has(#header-icon-badge)>div>div:has(#header-icon-badge){flex-direction:column;justify-content:center;align-items:center;gap:6px;text-align:center}
+header:has(#header-icon-badge)>div>div:has(#header-icon-badge)>*{margin:0!important}
+header:has(#header-icon-badge) #header-icon-badge{width:64px;height:64px;display:grid;place-items:center;padding:0!important;line-height:1;font-size:34px;border-radius:22px!important}
+header:has(#header-icon-badge) :is(#header-app-title,#current-tab-subtitle){text-align:center}
+header:has(#header-icon-badge)>div>div:not(:has(#header-icon-badge)){justify-content:center}
