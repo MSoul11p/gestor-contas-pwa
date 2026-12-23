@@ -1,4 +1,4 @@
-/* Fase 2 (passos 1 a 3): categorias separadas, cantos arredondados, botao de minimizar, cartao A vencer e zona do valor em barra. */
+/* Fase 2 (passos 1 a 4): categorias separadas, cantos arredondados, botao de minimizar, cartao A vencer, zona do valor em barra, cor e animacao da linha por estado e nota em folha deslizante. */
 
 /* Zona da lista: linhas ligeiramente separadas */
 table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!important}
@@ -42,3 +42,44 @@ table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!
 @media (min-width:768px){
 #table-body tr.compact12 :is(.capsula12,.pill13){max-width:380px}
 }
+
+/* Cor da linha pelo estado (so na vista de um mes) */
+html body #table-body tr.vd-e0>td{background-color:color-mix(in srgb,var(--surface) 45%,var(--vd-pend-bg))!important}
+html body #table-body tr.vd-e1>td{background-color:color-mix(in srgb,var(--surface) 45%,var(--vd-sep-bg))!important}
+html body #table-body tr.vd-e2>td{background-color:color-mix(in srgb,var(--surface) 45%,var(--vd-paid-bg))!important}
+#table-body tr.vd-e0{--vd-onda:rgba(255,138,128,.6)}
+#table-body tr.vd-e1{--vd-onda:rgba(255,213,79,.6)}
+#table-body tr.vd-e2{--vd-onda:rgba(102,217,160,.6)}
+
+/* Animacao da linha ao mudar de estado: salto suave e onda de cor da esquerda para a direita */
+#table-body tr.vd-pulso{animation:vd-salto .55s cubic-bezier(.34,1.56,.64,1)}
+html body #table-body tr.vd-pulso>td{position:relative}
+#table-body tr.vd-pulso>td::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--vd-onda,transparent);pointer-events:none;animation:vd-onda .7s ease-out both}
+#table-body tr.vd-pulso>td:nth-child(2)::after{animation-delay:.07s}
+#table-body tr.vd-pulso>td:nth-child(3)::after{animation-delay:.14s}
+#table-body tr.vd-pulso>td:nth-child(4)::after{animation-delay:.21s}
+@keyframes vd-salto{0%{transform:scale(1)}28%{transform:scale(.965)}100%{transform:scale(1)}}
+@keyframes vd-onda{0%{opacity:.7}100%{opacity:0}}
+#table-body :is(.status-pending,.status-separated,.status-paid).cartoon-bounce:is(:hover,:active){transform:none!important}
+:root[data-motion30=off] #table-body tr.vd-pulso,:root[data-motion30=off] #table-body tr.vd-pulso>td::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){#table-body tr.vd-pulso,#table-body tr.vd-pulso>td::after{animation:none!important}}
+
+/* Nota: cartao arredondado que desliza */
+html body #reader11{margin:auto auto 0!important;width:100%!important;max-width:520px!important;border-radius:28px 28px 0 0!important;padding:18px 20px 22px!important;border:1px solid var(--vd-edge)!important}
+#reader11::before{content:'';display:block;width:42px;height:4px;border-radius:4px;background:currentColor;opacity:.3;margin:0 auto 12px}
+#reader11::backdrop{background:#0006;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#reader11[open]{animation:vd-folha-in .38s cubic-bezier(.2,.9,.3,1)}
+#reader11[open]::backdrop{animation:vd-fade .3s}
+#reader11.vd-fecha{animation:vd-folha-out .26s ease-in forwards}
+#reader11.vd-fecha::backdrop{animation:vd-fade-out .26s forwards}
+@keyframes vd-folha-in{from{transform:translateY(100%)}to{transform:none}}
+@keyframes vd-folha-out{to{transform:translateY(100%)}}
+@keyframes vd-fade{from{opacity:0}}
+@keyframes vd-fade-out{to{opacity:0}}
+@media (min-width:700px){
+html body #reader11{margin:auto!important;border-radius:28px!important;max-width:480px!important}
+@keyframes vd-folha-in{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes vd-folha-out{to{transform:translateY(24px) scale(.96);opacity:0}}
+}
+:root[data-motion30=off] #reader11[open],:root[data-motion30=off] #reader11[open]::backdrop,:root[data-motion30=off] #reader11.vd-fecha{animation:none!important}
+@media (prefers-reduced-motion:reduce){#reader11[open],#reader11[open]::backdrop,#reader11.vd-fecha{animation:none!important}}

@@ -1,4 +1,4 @@
-// Fase 2 (passos 1 e 2): categorias que minimizam e cartao A vencer com Ver todas. Nao altera valores, sons nem animacoes.
+// Fase 2 (passos 1 a 4): categorias que minimizam, A vencer com Ver todas, cor e animacao da linha por estado e nota em folha deslizante. Nao altera valores nem sons.
 (()=>{'use strict';
 const CHAVE='vd-colapsadas';
 let fechadas;try{fechadas=new Set(JSON.parse(localStorage.getItem(CHAVE)||'[]'));}catch(e){fechadas=new Set();}
@@ -7,6 +7,24 @@ const eh=tr=>tr.children.length===1&&tr.firstElementChild.hasAttribute('colspan'
 const nome=tr=>{const c=tr.firstElementChild.cloneNode(true);c.querySelectorAll('.vd-total,.vd-chev').forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim();};
 const num=t=>{const m=String(t).match(/(\d[\d.,]*)\s*€/);if(!m)return 0;const x=m[1];const v=/,\d{1,2}$/.test(x)?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');const n=parseFloat(v);return isFinite(n)?n:0;};
 const fmt=n=>n.toFixed(2).replace('.',',')+' €';
+const estado=b=>b.classList.contains('status-pending')?0:b.classList.contains('status-separated')?1:b.classList.contains('status-paid')?2:-1;
+const umMes=()=>typeof selectedMonthIdx!=='undefined'&&selectedMonthIdx!=='all';
+const reduz=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.dataset.motion30==='off';
+let ultimo=null;
+function pulsar(tb){
+  if(!ultimo)return;
+  if(Date.now()-ultimo.t>2000){ultimo=null;return;}
+  const b=[...tb.querySelectorAll('button[onclick]')].find(x=>x.getAttribute('onclick')===ultimo.oc);
+  if(!b)return;
+  ultimo=null;
+  const tr=b.closest('tr');if(!tr)return;
+  tr.classList.remove('vd-pulso');void tr.offsetWidth;tr.classList.add('vd-pulso');
+  setTimeout(()=>tr.classList.remove('vd-pulso'),1000);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('#table-body button.status-pending,#table-body button.status-separated,#table-body button.status-paid');
+  if(b&&umMes())ultimo={oc:b.getAttribute('onclick'),t:Date.now()};
+},true);
 function preparar(tr){
   const td=tr.firstElementChild;
   if(!td.querySelector('.vd-cab')){
@@ -23,22 +41,23 @@ function preparar(tr){
 }
 function decorar(){
   const tb=document.getElementById('table-body');if(!tb)return;
-  const unico=typeof selectedMonthIdx!=='undefined'&&selectedMonthIdx!=='all';
+  const unico=umMes();
   const linhas=[...tb.children];
   linhas.forEach(tr=>{if(eh(tr))preparar(tr);});
   let cab=null,soma=0,n=0,vis=[];
   const fim=()=>{if(!cab)return;const t=cab.querySelector('.vd-total');if(t){const x=unico&&n?fmt(soma):'';if(t.textContent!==x)t.textContent=x;}vis.forEach((r,i)=>{r.classList.toggle('vd-primeira',i===0);r.classList.toggle('vd-ultima',i===vis.length-1);});};
   linhas.forEach(tr=>{
     if(eh(tr)){fim();cab=tr;soma=0;n=0;vis=[];const aberta=!fechadas.has(tr.dataset.vdId);tr.classList.toggle('vd-fechada',!aberta);tr.firstElementChild.setAttribute('aria-expanded',String(aberta));return;}
-    tr.classList.remove('vd-primeira','vd-ultima');
+    tr.classList.remove('vd-primeira','vd-ultima','vd-e0','vd-e1','vd-e2');
     if(!cab)return;
     const f=fechadas.has(cab.dataset.vdId);
     tr.classList.toggle('vd-oculta',f);
     if(!f&&!tr.hidden)vis.push(tr);
     const b=tr.querySelector('button.status-pending,button.status-separated,button.status-paid');
-    if(b){soma+=num(b.textContent);n++;}
+    if(b){soma+=num(b.textContent);n++;if(unico){const k=estado(b);if(k>=0)tr.classList.add('vd-e'+k);}}
   });
   fim();
+  pulsar(tb);
 }
 function alternar(tr){const id=tr.dataset.vdId;if(fechadas.has(id))fechadas.delete(id);else fechadas.add(id);guardar();decorar();}
 document.addEventListener('click',e=>{
@@ -74,7 +93,23 @@ function iniciarAvisos(){
   if(!h.dataset.vdAv){h.dataset.vdAv='1';new MutationObserver(()=>{clearTimeout(ta);ta=setTimeout(avisos,30);}).observe(h,{childList:true});}
   avisos();return true;
 }
-let k=0,k2=0;
+function folha(){
+  const d=document.getElementById('reader11');if(!d)return false;
+  if(d.dataset.vdFolha)return true;d.dataset.vdFolha='1';
+  const fechar=()=>{
+    if(!d.open||d.classList.contains('vd-fecha'))return;
+    if(reduz()){d.close();return;}
+    let feito=false;const fim=()=>{if(feito)return;feito=true;d.classList.remove('vd-fecha');if(d.open)d.close();};
+    d.classList.add('vd-fecha');d.addEventListener('animationend',fim,{once:true});setTimeout(fim,450);
+  };
+  d.addEventListener('click',e=>{if(e.target===d)fechar();});
+  d.addEventListener('cancel',e=>{e.preventDefault();fechar();});
+  const x=document.getElementById('reader-close11');
+  if(x)x.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();fechar();},true);
+  return true;
+}
+let k=0,k2=0,k3=0;
 const t1=setInterval(()=>{if(iniciar()||++k>40)clearInterval(t1);},250);
 const t2=setInterval(()=>{if(iniciarAvisos()||++k2>40)clearInterval(t2);},250);
+const t3=setInterval(()=>{if(folha()||++k3>40)clearInterval(t3);},250);
 })();
