@@ -5821,7 +5821,7 @@ html.dark .r27-danger button {
             const compat = document.createElement('div');
             compat.id = 'custom-split-container';
             compat.className = 'hidden';
-            compat.innerHTML = '<input id="edit-cat-amount-m" type="number"><input id="edit-cat-amount-s" type="number">';
+            compat.innerHTML = '<input id="edit-cat-amount-m" type="number" step="any"><input id="edit-cat-amount-s" type="number" step="any">';
             legacy.append(compat);
         }
         form.append(legacy);
