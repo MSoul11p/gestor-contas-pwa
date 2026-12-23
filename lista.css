@@ -1,7 +1,32 @@
-/* Fase 2, passo 1: categorias que minimizam. */
-#table-body tr.vd-grupo>td{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+/* Fase 2 (passos 1 e 2): categorias separadas, cantos arredondados, botao de minimizar e cartao A vencer. */
+
+/* Zona da lista: linhas ligeiramente separadas */
+table:has(>#table-body){border-collapse:separate!important;border-spacing:0 3px!important}
+
+/* Cabecalho da categoria */
+#table-body tr.vd-grupo>td{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;border:0!important;border-radius:22px!important;padding:10px 12px 10px 16px!important}
+#table-body tr.vd-grupo:not(:first-child)>td{border-top:14px solid transparent!important;background-clip:padding-box;border-radius:36px 36px 22px 22px!important}
 #table-body tr.vd-grupo>td:focus-visible{outline:2px solid #7e22ce;outline-offset:-2px}
-#table-body tr.vd-grupo .vd-chev{float:right;margin-left:10px;font-size:18px;line-height:1;transition:transform .25s}
-#table-body tr.vd-grupo.vd-fechada .vd-chev{transform:rotate(-90deg)}
-#table-body tr.vd-grupo .vd-total{float:right;font-weight:700;letter-spacing:0;text-transform:none;font-size:13px}
+.vd-cab{display:flex;align-items:center;gap:10px;width:100%}
+.vd-cab .vd-nm{min-width:0}
+.vd-cab .vd-total{margin-left:auto;font-weight:700;letter-spacing:0;text-transform:none;font-size:13px;white-space:nowrap}
+.vd-cab .vd-total:empty{display:none}
+.vd-cab .vd-chev{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.55);display:grid;place-items:center;margin-left:auto}
+.vd-cab .vd-total:not(:empty)+.vd-chev{margin-left:0}
+.vd-cab .vd-chev::before{content:'';width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-135deg) translate(-1px,-1px);transition:transform .2s}
+#table-body tr.vd-grupo.vd-fechada .vd-chev::before{transform:rotate(45deg) translate(-1px,-1px)}
 #table-body tr.vd-oculta{display:none!important}
+
+/* Linhas: cantos pequenos no meio, grandes no inicio e no fim de cada categoria */
+#table-body tr:not(.vd-grupo)>td:first-child{border-top-left-radius:6px;border-bottom-left-radius:6px}
+#table-body tr:not(.vd-grupo)>td:last-child{border-top-right-radius:6px;border-bottom-right-radius:6px}
+#table-body tr.vd-primeira>td:first-child{border-top-left-radius:22px}
+#table-body tr.vd-primeira>td:last-child{border-top-right-radius:22px}
+#table-body tr.vd-ultima>td:first-child{border-bottom-left-radius:22px}
+#table-body tr.vd-ultima>td:last-child{border-bottom-right-radius:22px}
+
+/* Cartao A vencer: sem barra de deslocamento */
+#r44-top .r44-list{max-height:none!important;overflow:visible!important}
+#r44-top .r44-row.vd-extra{display:none!important}
+#r44-top .vd-ver{display:block;width:100%;margin-top:8px;min-height:44px;border-radius:999px;background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--ink);border:1px solid var(--vd-edge);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+#r44-top .r44-pay{border:0!important;border-radius:999px!important;background:var(--vd-paid-bg)!important;color:var(--vd-paid)!important;font-weight:700;min-height:40px;padding:0 16px}
