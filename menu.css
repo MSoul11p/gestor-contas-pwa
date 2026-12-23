@@ -1,0 +1,19 @@
+/* Menu superior */
+#r42-btn,#r44-more,#r39-share,#r43-head,header #settings-open,header button[onclick="toggleTheme()"]{display:none!important}
+#menu-barra{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;flex-basis:100%}
+header > div{flex-wrap:wrap!important}
+#menu-barra > button:not(#sync-status){width:44px;height:44px;border-radius:14px;border:1px solid #94a3b866;background:var(--surface);color:var(--ink);font-size:19px}
+#menu-barra #sync-status{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+#sync-status[data-state=saving]::before,#sync-status[data-state=pending]::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:menu-roda .8s linear infinite}
+#sync-status[data-state=saved]::before,#sync-status[data-state=loaded]::before{content:"✓";color:#16a34a;font-weight:900;animation:menu-salta .5s ease-out}
+@keyframes menu-roda{to{transform:rotate(360deg)}}
+@keyframes menu-salta{from{transform:scale(.2)}60%{transform:scale(1.5)}to{transform:scale(1)}}
+/* Painel de definições */
+#menu-def{width:min(94vw,440px);max-height:86dvh;margin:auto;border:0;border-radius:28px;padding:18px;background:var(--surface);color:var(--ink)}
+#menu-def::backdrop{background:#0008}
+#menu-def header{display:flex;justify-content:space-between;align-items:center}
+#menu-def header button{width:44px;height:44px;font-size:24px}
+#menu-def h2{font-size:22px;font-weight:800}
+#menu-def h3{font-size:13px;font-weight:700;margin:16px 6px 6px;opacity:.75}
+.menu-grupo{display:flex;flex-direction:column;gap:2px;border-radius:22px;overflow:hidden}
+.menu-linha{display:flex;gap:14px;align-items:center;min-height:56px;padding:0 18px;text-align:left;background:#94a3b826;color:inherit;font-weight:600}
