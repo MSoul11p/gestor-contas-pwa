@@ -44,6 +44,17 @@ function vista(h,m){
     b.classList.toggle('vc-on',!b.classList.contains('bg-slate-800'));
   });
   const g=h.querySelector(':scope > .grid,:scope > #r39-credito > .grid');
+  if(!sel&&h.id==='credit-container'&&!document.getElementById('r36-panel')){
+    const chips=h.querySelectorAll('button[onclick^="selectCreditSubTab"]');
+    if(chips.length){chips[0].click();return;}
+    const f=h.querySelector('button.vc-filtro.vc-on[data-dono]');
+    if(f&&f.dataset.dono!=='ALL'){
+      põe(h,'data-dono',f.dataset.dono);
+      h.querySelectorAll(':scope > #r39-credito,:scope > #credit-history-table-wrapper,:scope > #r35-ledger,:scope > .vc-prog').forEach(e=>e.style.display='none');
+      if(!h.querySelector(':scope > .vc-vazio')){const d=document.createElement('div');d.className='vc-vazio';d.textContent='Sem créditos para este titular.';f.parentElement.parentElement.after(d);}
+      return;
+    }
+  }
   if(!sel){h.removeAttribute('data-dono');return;}
   põe(h,'data-dono',sel.owner);
   if(!g||g.classList.contains('vc-kpis'))return;
@@ -57,10 +68,10 @@ function vista(h,m){
   if(!(total>0))return;
   const pago=v?q(v[2]):total-num(k[0].children[1]);
   const p=Math.max(0,Math.min(100,Math.round(pago/total*100))),x=(p*3).toFixed(0);
-  const onda='M4 10'+'q7.5 -8 15 0t15 0'.repeat(10);
+  const onda='M-56 10'+'q7.5 -8 15 0t15 0'.repeat(13);
   const id='vc-c-'+h.id;
   const d=document.createElement('div');d.className='vc-prog';
-  d.innerHTML='<div><span>Progresso</span><strong>'+p+'% pago</strong></div><svg viewBox="0 0 304 20" role="img" aria-label="'+p+'% pago"><clipPath id="'+id+'"><rect width="'+x+'" height="20"/></clipPath><path class="vc-resto" d="M'+Math.min(+x+8,300)+' 10H300"/><path class="vc-onda" clip-path="url(#'+id+')" d="'+onda+'"/></svg>';
+  d.innerHTML='<div><span>Progresso</span><strong>'+p+'% pago</strong></div><svg viewBox="0 0 304 20" role="img" aria-label="'+p+'% pago"><clipPath id="'+id+'"><rect width="'+x+'" height="20"/></clipPath><path class="vc-resto" d="M'+Math.min(+x+8,300)+' 10H300"/><g clip-path="url(#'+id+')"><path class="vc-onda" d="'+onda+'"/></g></svg>';
   g.before(d);
 }
 function tudo(){const c=document.getElementById('credit-container');if(!c)return;const m=info();vista(c,m);vista(document.getElementById('r36-panel'),m);}

@@ -133,3 +133,12 @@ html body #credit-container .vc-mes :is([data-st],button[onclick^="D36.set("]):f
 html body #credit-container .vc-mes :is([data-st],button[onclick^="D36.set("]).text-white,html body #credit-container .vc-mes :is([data-st="SEPARATED"],[data-st="PAID"]):not(.bg-slate-800){border-radius:999px!important}
 html body #credit-container .vc-mes button.bg-slate-800{background:var(--surface)!important;color:var(--ink)!important}
 #credit-container #r39-estados{width:100%;gap:3px}
+.vc-vazio{margin:12px 16px 16px;padding:32px 18px;border-radius:36px;text-align:center;font-weight:700;background:var(--vc);color:var(--vc-t)}
+
+/* Barra de progresso animada: enche ao abrir e a onda desliza */
+.vc-prog clipPath rect{transform-origin:0 0;animation:vc-encher 1.2s cubic-bezier(.2,.8,.2,1) both}
+.vc-onda{animation:vc-onda 1.4s linear infinite}
+@keyframes vc-encher{from{transform:scaleX(0)}}
+@keyframes vc-onda{to{transform:translateX(30px)}}
+@media (prefers-reduced-motion:reduce){.vc-onda,.vc-prog clipPath rect{animation:none}}
+html[data-motion30="off"] :is(.vc-onda,.vc-prog clipPath rect){animation:none}
