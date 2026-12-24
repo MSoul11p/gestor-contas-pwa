@@ -68,3 +68,6 @@ document.addEventListener('click',e=>{if(e.target.closest?.('#settings-open'))se
 new MutationObserver(logos).observe(document.body,{childList:true,subtree:true});
 logos();
 })();
+
+// NOVO (fase 1, vidro fosco): carrega o estilo e o script novos.
+(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='vidro.css';document.head.append(l);const s=document.createElement('script');s.src='vidro.js';document.head.append(s);})();
