@@ -77,3 +77,6 @@ function vista(h,m){
 function tudo(){const c=document.getElementById('credit-container');if(!c)return;const m=info();vista(c,m);vista(document.getElementById('r36-panel'),m);}
 let n=0,tm=0;const t=setInterval(()=>{const c=document.getElementById('credit-container');if(c){new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(tudo,30);}).observe(c,{childList:true,subtree:true});tudo();}if(c||++n>40)clearInterval(t);},250);
 })();
+
+// Regras de 2027 para Casa e Carro (ficheiro proprio).
+document.head.append(Object.assign(document.createElement('script'),{src:'creditos2027.js'}));
