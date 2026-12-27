@@ -50,6 +50,7 @@ function decorar(){
     if(eh(tr)){fim();cab=tr;soma=0;n=0;vis=[];const aberta=!fechadas.has(tr.dataset.vdId);tr.classList.toggle('vd-fechada',!aberta);tr.firstElementChild.setAttribute('aria-expanded',String(aberta));return;}
     tr.classList.remove('vd-primeira','vd-ultima','vd-e0','vd-e1','vd-e2');
     if(!cab)return;
+    if(tr.classList.contains('gain-row')){tr.classList.remove('vd-oculta');return;}
     const f=fechadas.has(cab.dataset.vdId);
     tr.classList.toggle('vd-oculta',f);
     if(!f&&!tr.hidden)vis.push(tr);

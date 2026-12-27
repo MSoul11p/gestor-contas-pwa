@@ -4662,7 +4662,7 @@ function holidays13(y){
                 );
                 const show = matchesQuery && (gain ? state.mode === 'gains' : state.mode === 'expenses' && !!account && matchesStatus);
                 row.hidden = !show;
-                if (show) { visible++; groupCount++; }
+                if (show) { visible++; if (!gain) groupCount++; }
             }
             finishGroup();
             const period = selectedMonthIdx === 'all' ? `ano ${selectedYear}` : `${MONTHS[Number(selectedMonthIdx)]} ${selectedYear}`;
@@ -6302,8 +6302,8 @@ function gainRows36(){
     const lab=g.owner==='SEMPERFIF'?'Loja':g.owner;
     let h='<td class="p-3 sticky-col z-20 text-emerald-400 border-r border-slate-800/40"><button type="button" onclick="G36.editLine(\''+k+'\')" style="font:inherit;color:inherit;text-align:left;text-transform:uppercase">'+esc(g.name)+' <small style="opacity:.7">'+lab+'</small></button></td><td class="p-2 text-center font-black text-emerald-400">-</td><td class="p-2 text-center text-slate-400">-</td>';
     months.forEach(m=>{const val=Number((g.v||{})[ymk(selectedYear,m)]||0);sum+=val;
-      h+='<td class="p-2 text-center font-black text-emerald-400 bg-emerald-500/10"><button type="button" onclick="G36.editCell(\''+k+'\','+m+')" class="px-2 py-1 hover:bg-emerald-400/20 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1 mx-auto"><span>+ '+(val>0?val.toFixed(2)+' €':'-')+'</span><span style="opacity:.7">✏️</span></button></td>';});
-    if(selectedMonthIdx==='all')h+='<td class="p-2 text-center font-black text-emerald-400">+ '+sum.toFixed(2)+' €</td>';
+      h+='<td class="p-2 text-center font-black text-emerald-400 bg-emerald-500/10"><button type="button" onclick="G36.editCell(\''+k+'\','+m+')" class="px-2 py-1 hover:bg-emerald-400/20 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1 mx-auto"><span>+ '+(val>0?eur(val):'-')+'</span><span style="opacity:.7">✏️</span></button></td>';});
+    if(selectedMonthIdx==='all')h+='<td class="p-2 text-center font-black text-emerald-400">+ '+eur(sum)+'</td>';
     tr.innerHTML=h;tb.appendChild(tr);
   });
   const old=(appData.extraGains30||[]).filter(g=>!g.deleted&&!(currentTab==='geral'&&g.owner==='SEMPERFIF')); // ALTERADO
